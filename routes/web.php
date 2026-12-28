@@ -54,14 +54,12 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/', HomeController::class)->name('home');
-Route::resource('teams', TeamController::class);
-Route::post('teams/results', [TeamController::class, 'storeResults'])->name('teams.storeResults');
-Route::resource('categories', CategoryController::class);
 
-
-
-
+// Crear, editar y borrar requiere iniciar sesión
 Route::middleware('auth')->group(function () {
+    Route::resource('teams', TeamController::class)->except(['index', 'show']);
+    Route::post('teams/results', [TeamController::class, 'storeResults'])->name('teams.storeResults');
+    Route::resource('results', ResultController::class)->except(['index', 'show']);
     Route::resource('games', GameController::class);
     Route::resource('categories', CategoryController::class);
     Route::resource('players', PlayerController::class);
@@ -70,7 +68,10 @@ Route::middleware('auth')->group(function () {
 });
 
 
-Route::resource('results', ResultController::class);
+// Consulta pública de equipos y clasificación
+Route::resource('teams', TeamController::class)->only(['index', 'show']);
+Route::resource('results', ResultController::class)->only(['index', 'show']);
+
 Route::get('contactUs', [ContactUsController::class,'index'])->name('contactUs.index');
 Route::post('contactUs', [ContactUsController::class,'store'])->name('contactUs.store');
 Route::get('all', [TeamListController::class,'all'])->name('all');
