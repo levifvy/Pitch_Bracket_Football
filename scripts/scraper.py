@@ -6,14 +6,20 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.service import Service
 import mysql.connector
 from datetime import datetime
+from pathlib import Path
+import os
 import time
 
-# Configuración de la base de datos de Laravel
+from dotenv import load_dotenv
+
+# Configuración de la base de datos, leída del .env de Laravel
+load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 db_config = {
-    'host': 'localhost',      # Cambia si tu base de datos está en otro servidor
-    'user': 'usuario',        # Usuario de la base de datos
-    'password': 'usuario',    # Contraseña de la base de datos
-    'database': 'laravel'     # Nombre de la base de datos de Laravel
+    'host': os.getenv('DB_HOST', '127.0.0.1'),
+    'port': int(os.getenv('DB_PORT', '3306')),
+    'user': os.environ['DB_USERNAME'],
+    'password': os.environ['DB_PASSWORD'],
+    'database': os.getenv('DB_DATABASE', 'laravel'),
 }
 
 # URL de la sección de fútbol de Marca
