@@ -8,7 +8,7 @@
     <div class="flex justify-center">
         <div class="p-3 bg-transparent mt-8 mb-16">
             <div class="flex justify-center w-full mx-auto sm:w-2/3 md:w-1/2 lg:w-1/3">
-                <div class="bg-gradient-to-br from-sky-500 to-gray-200 p-6 px-12">
+                <div class="bg-linear-to-br from-sky-500 to-gray-200 p-6 px-12">
                     <h1 class="font-bold text-center text-2xl">Players List:</h1>
                     <table class="mt-6 mx-auto border-collapse">
                         <thead>

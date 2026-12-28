@@ -1,12 +1,12 @@
 <!-- component -->
 <div class="w-1/8 flex flex-col overflow-hidden bg-white p-4">
     <br/>
-    <a href="{{route('categories.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">New Category</a><br/>
-    <a href="{{route('games.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">New Game</a><br/>
-    <a href="{{route('teams.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">New Team</a><br/>
-    <a href="{{route('players.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">New Player</a><br/><br/>
-    <a href="{{route('teams.index')}}" class="bg-blue-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">Teams</a><br/>
-    <a href="{{route('players.index')}}" class="bg-blue-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded text-center">Players</a>
+    <a href="{{route('categories.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">New Category</a><br/>
+    <a href="{{route('games.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">New Game</a><br/>
+    <a href="{{route('teams.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">New Team</a><br/>
+    <a href="{{route('players.create')}}" class="bg-gray-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">New Player</a><br/><br/>
+    <a href="{{route('teams.index')}}" class="bg-blue-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">Teams</a><br/>
+    <a href="{{route('players.index')}}" class="bg-blue-500 hover:bg-black text-white font-bold py-2 px-4 border-b-4 border-blue-700 hover:border-blue-500 rounded-sm text-center">Players</a>
 </div>
 <style>
     ::-webkit-scrollbar {

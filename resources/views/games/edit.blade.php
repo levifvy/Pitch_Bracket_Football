@@ -5,7 +5,7 @@
 @endsection
 
 @section('content')
-    <section class="flex justify-center py-12 pb-56 h-screen bg-gradient-to-r from-blue-500 to-fuchsia-500">
+    <section class="flex justify-center py-12 pb-56 h-screen bg-linear-to-r from-blue-500 to-fuchsia-500">
         <div class="max-w-md w-full mx-4 p-6 bg-white rounded-lg shadow-lg">
            
 
@@ -81,7 +81,7 @@
                 </div>
 
                 <div class="flex justify-center mt-8">
-                    <button type="submit" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded">{{ __('Submit') }}</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-sm">{{ __('Submit') }}</button>
                 </div>
             </form>
         </div>

@@ -12,7 +12,7 @@
     <!-- Navbar -->
     <header>
         <nav class="flex flex-col lg:flex-row items-center justify-between bg-purple-950 p-4 w-full">
-            <div class="flex items-center flex-shrink-0 text-white mr-6">
+            <div class="flex items-center shrink-0 text-white mr-6">
                 <a href="{{ route('sites') }}">
                     <div class="flex items-center">
                         <img class="bg-transparent" src="{{ asset('/img/vs1.jpg') }}" alt="image" loading="lazy" width="50" height="50">
@@ -23,7 +23,7 @@
 
             <!-- Navigation Links -->
             <div class="w-full lg:flex lg:items-center lg:w-auto ml-2">
-                <div class="text-xl lg:flex-grow flex flex-col lg:flex-row justify-center lg:justify-start">
+                <div class="text-xl lg:grow flex flex-col lg:flex-row justify-center lg:justify-start">
                     <a href="{{route('home')}}"            class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('home') ? 'active':''}}">Home</a>
                     <a href="{{ route('news.index') }}" class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{ request()->routeIs('news.index') ? 'active' : '' }}">News</a>
                     <a href="{{route('rules')}}"           class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('rules') ? 'active':''}}">Rules</a>
@@ -40,7 +40,7 @@
             <!-- Botón de menú -->
             <button 
                 id="dropdownToggle" 
-                class="bg-gray-200 px-4 py-2 rounded focus:outline-none hover:bg-purple-500 hover:text-white transition duration-300"
+                class="bg-gray-200 px-4 py-2 rounded-sm focus:outline-hidden hover:bg-purple-500 hover:text-white transition duration-300"
             >
                 Menu
             </button>
@@ -68,6 +68,9 @@
                 </a>
                 <a href="{{ route('players.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
                     <i class="ki-outline ki-coffee mr-2"></i> New Player
+                </a>
+                <a href="{{ route('results.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
+                    <i class="ki-outline ki-coffee mr-2"></i> New Result
                 </a>
                 <a href="{{ route('teams.index') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
                     <i class="ki-outline ki-coffee mr-2"></i> Teams

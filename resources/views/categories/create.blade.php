@@ -6,7 +6,7 @@
 
     <!-- Contenido principal -->
    
-        <div class="w-full max-w-md p-6 bg-red rounded-lg shadow">
+        <div class="w-full max-w-md p-6 bg-red rounded-lg shadow-sm">
             <!-- Título centrado -->
             <div class="text-lg font-semibold text-center mb-6">{{ __('Create Category') }}</div>
 
@@ -32,7 +32,7 @@
 
                 <!-- Botón de envío -->
                 <div class="flex justify-center">
-                    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-600">
                         {{ __('Create') }}
                     </button>
                 </div>

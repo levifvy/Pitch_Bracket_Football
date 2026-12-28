@@ -1,4 +1,4 @@
-<footer class="mt-auto bg-gradient-to-r from-green-300 to-purple-500 py-4">
+<footer class="mt-auto bg-linear-to-r from-green-300 to-purple-500 py-4">
 
     <div class="container mx-auto flex justify-between px-4 sm:flex-col md:flex-row lg:flex-row xl:flex-row">
         <div class="sm:w-full md:w-1/3 lg:w-1/3 xl:w-1/3">
@@ -24,8 +24,8 @@
             <h3 class="text-xl font-bold text-white">Newsletter</h3>
             <form class="mt-4">
                 <div class="flex items-center">
-                    <input type="email" placeholder="Enter your email" class="rounded-l-lg py-2 px-4 bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white">
-                    <button class="rounded-r-lg bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 focus:outline-none focus:ring-2 focus:ring-purple-600">Subscribe</button>
+                    <input type="email" placeholder="Enter your email" class="rounded-l-lg py-2 px-4 bg-gray-200 text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-purple-600 focus:bg-white">
+                    <button class="rounded-r-lg bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 focus:outline-hidden focus:ring-2 focus:ring-purple-600">Subscribe</button>
                 </div>
             </form>
         </div>

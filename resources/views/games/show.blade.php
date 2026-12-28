@@ -3,7 +3,7 @@
 @section('title', 'Game Show')
 
 @section('content')
-<div class="bg-gradient-to-r from-blue-900 to-red-900">
+<div class="bg-linear-to-r from-blue-900 to-red-900">
     <div class="italic text-white p-1">
         Match was created in: {{ $game->game_date }}
     </div>
@@ -11,10 +11,10 @@
         <div class="text-center">
             <form method="POST" action="{{ route('teams.storeResults', $game->id) }}" id="game-form">
                 @csrf
-                <div class="grid grid-cols-3 gap-4 mt-4 bg-transparent shadow-md rounded px-8 pt-6 pb-8 mb-4 text-white">
+                <div class="grid grid-cols-3 gap-4 mt-4 bg-transparent shadow-md rounded-sm px-8 pt-6 pb-8 mb-4 text-white">
                     <div class="form-group col-1">
                         <h2 class="text-3xl font-bold text-white">{{ $game->team1->name }}</h2>
-                        <div class="mt-2 bg-white shadow-md rounded px-8 pt-2 pb-8 mb-4">
+                        <div class="mt-2 bg-white shadow-md rounded-sm px-8 pt-2 pb-8 mb-4">
                             <div class="grid grid-cols-4" title="category">
                                 <div class="col-start-1">
                                     <input type="hidden" name="team_id1" id="team_id1" value="{{ old('team_id1', $game->team1_id) }}">
@@ -26,23 +26,23 @@
                             <div class="grid justify-items-end">
                                 <div class="mb-4 flex justify-center">
                                     <label class="block text-gray-700 font-bold mb-2" for="goals1">Goals:</label>
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="goals1" name="goals1" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="goals1" name="goals1" value="0" min="0">
                                 </div>
                                 <div class="mb-4 flex justify-center">
                                     <label class="block text-gray-700 font-bold mb-2" for="fouls_commited1">Fouls committed:</label>
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="fouls_commited1" name="fouls_commited1" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_commited1" name="fouls_commited1" value="0" min="0">
                                 </div>
                                 <div class="mb-4 flex justify-center">
                                     <label class="block text-gray-700 font-bold mb-2" for="fouls_received">Fouls received:</label>
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="fouls_received1" name="fouls_received1" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_received1" name="fouls_received1" value="0" min="0">
                                 </div>
                                 <div class="mb-4 flex justify-center">
                                     <label class="block text-gray-700 font-bold mb-2" for="red_cards">Red cards 🟥:</label>
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="red_cards1" name="red_cards1" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="red_cards1" name="red_cards1" value="0" min="0">
                                 </div>
                                 <div class="mb-4 flex justify-center">
                                     <label class="block text-gray-700 font-bold mb-2" for="yellow_cards1">Yellow cards 🟨:</label>
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="yellow_cards1" name="yellow_cards1" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="yellow_cards1" name="yellow_cards1" value="0" min="0">
                                 </div>
                             </div>
                         </div>
@@ -56,7 +56,7 @@
                                 <button class="text-white font-bold mb-2" id="pause-btn" type="button">Pause</button>
                             </div>
                             <div class="mt-20">
-                                <h1 class="text-5xl font-bold text-yellow-500 bg-gradient-to-r from-yellow-500 to-red-500 p-2 rounded-full shadow-lg"><p class="text-8xl text-yellow-200">VS</p></h1>
+                                <h1 class="text-5xl font-bold text-yellow-500 bg-linear-to-r from-yellow-500 to-red-500 p-2 rounded-full shadow-lg"><p class="text-8xl text-yellow-200">VS</p></h1>
                             </div>
                             <div class="text-center">
                                 <div>
@@ -70,7 +70,7 @@
                     </div>
                     <div class="form-group col-3">
                         <h2 class="text-3xl font-bold text-white">{{$game->team2->name}}</h2>
-                        <div class="mt-2 bg-white shadow-md rounded px-8 pt-2 pb-8 mb-4">  
+                        <div class="mt-2 bg-white shadow-md rounded-sm px-8 pt-2 pb-8 mb-4">  
                             <div class="grid grid-cols-3 gap-4">
                                 <div class="col-end-4" title="category">
                                     <p class="text-gray-900 font-bold text-end">{{ $game->category->name }}</p>
@@ -80,23 +80,23 @@
                             </div>
                             <div class="grid justify-items-start">
                                 <div class="mb-4 flex justify-center">
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="goals2" name="goals2" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="goals2" name="goals2" value="0" min="0">
                                     <label class="block text-gray-700 font-bold mb-2" for="goals2">&nbsp: Goals</label>
                                 </div>
                                 <div class="mb-4 flex justify-center">
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="fouls_commited2" name="fouls_commited2" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_commited2" name="fouls_commited2" value="0" min="0">
                                     <label class="block text-gray-700 font-bold mb-2" for="fouls_committed2">&nbsp :Fouls committed</label>
                                 </div>
                                 <div class="mb-4 flex justify-center">                                                    
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="fouls_received2" name="fouls_received2" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_received2" name="fouls_received2" value="0" min="0">
                                     <label class="block text-gray-700 font-bold mb-2" for="fouls_received2">&nbsp :Fouls received</label>
                                 </div>
                                 <div class="mb-4 flex justify-center">                                                    
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="red_cards2" name="red_cards2" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="red_cards2" name="red_cards2" value="0" min="0">
                                     <label class="block text-gray-700 font-bold mb-2" for="red_cards2">&nbsp :🟥 Red cards</label>
                                 </div>
                                 <div class="mb-4 flex justify-center">                                                   
-                                    <input class="shadow appearance-none border rounded w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="number" id="yellow_cards2" name="yellow_cards2" value="0" min="0">
+                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="yellow_cards2" name="yellow_cards2" value="0" min="0">
                                     <label class="block text-gray-700 font-bold mb-2" for="yellow_cards2">&nbsp :🟨 Yellow cards</label>
                                 </div>
                             </div>        

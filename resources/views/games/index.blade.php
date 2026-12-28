@@ -6,7 +6,7 @@
 <div class="bg-image">
     <div class="grid place-items-center z-9 p-20">
         <div class="grid lg:w-6/6">
-            <div class="bg-white shadow-md rounded my-1">
+            <div class="bg-white shadow-md rounded-sm my-1">
                 <table class="min-w-max w-full table-auto">
                     <thead class="">
                         <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
@@ -77,7 +77,7 @@
                                 </td>
                                 <td class="py-3 px-6 text-left whitespace-nowrap text-base font-semibold">
                                     <a href="{{ route('games.show', $game) }}">
-                                        <button class="bg-fuchsia-400 hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded">
+                                        <button class="bg-fuchsia-400 hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded-sm">
                                             Go To Play
                                         </button>
                                     </a>

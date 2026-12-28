@@ -6,6 +6,19 @@
 <div class="bg-image h-screen">
     <div class="grid place-items-center z-9">
         <div class="w-full lg:w-3/6">
+                    <div class="bg-white shadow-md rounded-lg my-6 p-6 text-gray-600">
+                        <h1 class="text-xl font-bold">{{ $result->team->name }} ({{ $result->category->name }})</h1>
+                        <p>Score: {{ $result->score }}</p>
+                        <p>Goals: {{ $result->goals }}</p>
+                        <p>Fouls committed: {{ $result->fouls_commited }} | Fouls received: {{ $result->fouls_received }}</p>
+                        <p>Red cards: {{ $result->red_cards }} | Yellow cards: {{ $result->yellow_cards }}</p>
+                        @auth
+                            <div class="flex gap-4 mt-4">
+                                <a href="{{ route('results.edit', $result) }}" class="text-purple-500 font-bold">Edit</a>
+                                <a href="{{ route('results.delete', $result) }}" class="text-red-600 font-bold">Delete</a>
+                            </div>
+                        @endauth
+                    </div>
                     <div class="bg-white shadow-md rounded-lg my-6">
                         <table class="min-w-max w-full table-auto">
                             <thead>
@@ -84,3 +97,4 @@
     </div>            
 </div>
 
+@endsection

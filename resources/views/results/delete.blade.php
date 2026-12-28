@@ -56,6 +56,6 @@
         @csrf
         @method('DELETE')
         <button type="submit" class="btn btn-danger">Delete</button>
-        <a href="{{ route('results.index') }}" class="btn btn-secondary">Cancel</a>
+        <a href="{{ route('results.show', $result) }}" class="btn btn-secondary">Cancel</a>
     </form>
 @endsection
