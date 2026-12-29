@@ -44,7 +44,7 @@
                     </div>
                     <p class="mb-4 text-center text-sm text-gray-600"><time datetime="{{ $game->game_date->toIso8601String() }}">{{ $game->game_date->format('D j M Y, H:i') }}</time>@if ($game->venue)<span class="block">{{ $game->venue }}</span>@endif</p>
                     <div class="mt-auto flex items-center border-t border-gray-100 pt-4">
-                        <a href="{{ route('games.show', $game) }}" class="btn btn-primary mr-auto">Go to match</a>
+                        <a href="{{ route('games.show', $game) }}" class="btn btn-primary mr-auto">{{ $game->status() === 'pending' && Gate::allows('manage', $game) ? 'Save result' : 'Go to match' }}</a>
                         @include('games.partials.actions')
                     </div>
                 </li>

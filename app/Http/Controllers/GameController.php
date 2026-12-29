@@ -93,6 +93,18 @@ class GameController extends Controller
         return redirect()->route('games.show', $game)->with('success', 'Game updated successfully.');
     }
 
+    /** Brings an upcoming game forward to now, so that its result can be saved */
+    public function start(Game $game)
+    {
+        Gate::authorize('manage', $game);
+
+        if (! $game->hasStarted()) {
+            $game->update(['game_date' => now()->startOfMinute()]);
+        }
+
+        return redirect()->route('games.show', $game)->with('success', 'The game has started. You can save its result now.');
+    }
+
     public function destroy(Game $game)
     {
         Gate::authorize('manage', $game);

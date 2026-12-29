@@ -25,6 +25,27 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
         </ul>
     @endif
 
+    {{-- Never hide the form without saying why --}}
+    @if (! $editable)
+        <div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5" role="note">
+            @can('manage', $game)
+                <div>
+                    <p class="font-semibold">This game hasn't started yet</p>
+                    <p class="mt-1 text-sm text-gray-600">You can save goals, fouls and cards from {{ $game->game_date->format('D j M Y, H:i') }}. If it's being played already, start it now and its date will change to today.</p>
+                </div>
+                <button type="submit" form="start-game" class="btn btn-primary">Start now</button>
+            @else
+                <div>
+                    <p class="font-semibold">You can't save the result of this game</p>
+                    <p class="mt-1 text-sm text-gray-600">Only the organiser of the category {{ $game->category->name }} or an administrator can do it.@if (! $game->category->user_id) This category has no organiser, so it has to be an administrator.@endif</p>
+                </div>
+            @endcan
+        </div>
+        @can('manage', $game)
+            <form id="start-game" method="POST" action="{{ route('games.start', $game) }}" class="hidden">@csrf</form>
+        @endcan
+    @endif
+
     <form method="POST" action="{{ route('games.result.update', $game) }}" data-confirm="{{ $game->isPlayed() ? 'This will replace the result saved before.' : 'The standings will be updated with this match.' }}" data-confirm-label="Save result"
           x-data="{
               goals1: @js(old('home.goals', $game->goalsOf($game->team1_id))),

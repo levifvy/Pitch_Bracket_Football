@@ -24,15 +24,13 @@ document.addEventListener('submit', (event) => {
     accept.textContent = form.dataset.confirmLabel ?? 'Delete';
     accept.classList.toggle('btn-danger', !form.dataset.confirmLabel);
     accept.classList.toggle('btn-primary', !!form.dataset.confirmLabel);
-    dialog.returnValue = '';
     dialog.showModal();
 });
 
-dialog?.addEventListener('close', () => {
-    if (dialog.returnValue === 'accept') {
-        // submit() skips the submit event, so it doesn't ask again
-        pendingForm?.submit();
-    }
+// Sent on the click itself: browsers may delay the dialog's close event while the page isn't being drawn
+dialog?.querySelector('[data-confirm-accept]').addEventListener('click', () => {
+    // submit() skips the submit event, so it doesn't ask again
+    pendingForm?.submit();
     pendingForm = null;
 });
 
