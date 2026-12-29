@@ -110,7 +110,7 @@ En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
 | Quién | Qué puede hacer |
 | --- | --- |
 | Visitante | Consultar equipos y clasificaciones, y buscar equipos y categorías |
-| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, crear categorías y equipos, y guardar resultados en las categorías sin creador |
+| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, crear categorías y equipos, y crear partidos y guardar sus resultados en las categorías sin creador |
 | Creador de una categoría | Organizar sus partidos y guardar sus resultados |
 | Creador de un equipo | Editarlo y gestionar sus jugadores |
 | Administrador | Gestionarlo todo, también lo que no tiene creador |
