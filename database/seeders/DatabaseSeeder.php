@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Category;
 use App\Models\Player;
 use App\Models\Game;
+use App\Models\GameEvent;
 use App\Models\Team;
 
 
@@ -54,17 +55,20 @@ class DatabaseSeeder extends Seeder
                     'red_cards' => 0,
                 ];
                 foreach ($players[$id] as $stat => $value) {
+                    for ($n = 0; $n < $value; $n++) {
+                        $game->events()->create([
+                            'team_id' => $teamId,
+                            'player_id' => $id,
+                            'type' => array_search($stat, GameEvent::STATS),
+                            'happened_at' => $game->game_date->copy()->addSeconds(fake()->numberBetween(60, 90 * 60)),
+                        ]);
+                    }
                     $totals[$teamId][$stat] = ($totals[$teamId][$stat] ?? 0) + $value;
                 }
                 $players[$id]['rating'] = fake()->numberBetween(4, 10);
             }
         }
 
-        [$home, $away] = [$totals[$game->team1_id], $totals[$game->team2_id]];
-        $game->recordResult(
-            [...$home, 'fouls_received' => $away['fouls_commited']],
-            [...$away, 'fouls_received' => $home['fouls_commited']],
-            $players,
-        );
+        $game->recordResult($totals[$game->team1_id], $totals[$game->team2_id], $players);
     }
 }

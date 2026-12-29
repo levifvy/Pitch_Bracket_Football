@@ -56,17 +56,19 @@ class GameController extends Controller
 
     public function show(Game $game)
     {
-        $game->load(['team1', 'team2', 'category', 'results', 'playerStats']);
+        $game->load(['team1', 'team2', 'category', 'results', 'playerStats', 'events.player', 'events.team']);
         $stats = $game->playerStats->keyBy('player_id');
+        $tally = $game->tally();
+        $played = $game->teamsOfPlayers([]);
 
         // Whoever played keeps their place in that match, even if they have changed team since
         $squads = collect([$game->team1_id, $game->team2_id])->mapWithKeys(fn ($teamId) => [
-            $teamId => Player::where(fn ($query) => $query->where('team_id', $teamId)->whereNotIn('id', $stats->keys()))
-                ->orWhereIn('id', $stats->where('team_id', $teamId)->keys())
+            $teamId => Player::where(fn ($query) => $query->where('team_id', $teamId)->whereNotIn('id', $played->keys()))
+                ->orWhereIn('id', $played->filter(fn ($id) => $id === $teamId)->keys())
                 ->orderBy('name')->orderBy('last_name')->get(),
         ]);
 
-        return view('games.show', compact('game', 'stats', 'squads'));
+        return view('games.show', compact('game', 'stats', 'squads', 'tally'));
     }
 
     public function edit(Request $request, Game $game)
@@ -83,6 +85,17 @@ class GameController extends Controller
 
         if ($game->isPlayed() && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
             throw ValidationException::withMessages(['category_id' => 'This game already has a result. Delete the result before changing its category or teams.']);
+        }
+        if ($game->isDirty(['category_id', 'team1_id', 'team2_id']) && ($game->started_at || $game->events()->exists())) {
+            throw ValidationException::withMessages(['category_id' => 'This match has already started, so its category and teams can\'t change.']);
+        }
+        if ($game->isDirty('game_date') && $game->started_at) {
+            throw ValidationException::withMessages(['game_date' => 'This match has already started, so its date can\'t change.']);
+        }
+        // Without a clock, the minute of each event is counted from this date
+        $events = $game->events()->pluck('happened_at');
+        if ($events->isNotEmpty() && ($game->game_date->gt($events->first()) || $game->game_date->copy()->addHours(Game::MAX_HOURS)->lt($events->last()))) {
+            throw ValidationException::withMessages(['game_date' => 'The events in the match log must happen within the ' . Game::MAX_HOURS . ' hours after the kick-off.']);
         }
         if ($game->isPlayed() && ! $game->hasStarted()) {
             throw ValidationException::withMessages(['game_date' => 'This game already has a result, so it can\'t be moved to the future.']);

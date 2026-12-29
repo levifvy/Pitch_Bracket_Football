@@ -42,7 +42,9 @@ class PlayerController extends Controller
         $player = Player::withMerit()->with('team.category')->findOrFail($player->id);
         $stats = $player->stats()->with(['game.team1', 'game.team2', 'game.results', 'team'])->latest('game_id')->get();
 
-        return view('players.show', compact('player', 'stats'));
+        $events = $player->events()->orderBy('happened_at')->get()->groupBy('game_id');
+
+        return view('players.show', compact('player', 'stats', 'events'));
     }
 
     public function edit(Request $request, Player $player)
