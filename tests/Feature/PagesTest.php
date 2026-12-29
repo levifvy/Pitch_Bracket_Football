@@ -19,7 +19,11 @@ class PagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedData(): void
+    /**
+     * Creates one record of each model and returns the value of every URL placeholder.
+     * IDs can't be hardcoded: MySQL doesn't reset AUTO_INCREMENT when a test is rolled back.
+     */
+    private function seedData(): array
     {
         $category = Category::create(['name' => 'Senior']);
         [$team1, $team2] = collect(['uno', 'dos'])->map(fn ($name) => Team::create([
@@ -28,37 +32,45 @@ class PagesTest extends TestCase
             'category_id' => $category->id,
             'description' => 'Equipo de prueba',
         ]));
-        Player::factory()->create(['team_id' => $team1->id]);
-        Game::create([
+        $player = Player::factory()->create(['team_id' => $team1->id]);
+        $game = Game::create([
             'category_id' => $category->id,
             'team1_id' => $team1->id,
             'team2_id' => $team2->id,
             'game_date' => now(),
         ]);
-        Result::create(['category_id' => $category->id, 'team_id' => $team1->id]);
-        News::create([
+        $result = Result::create(['category_id' => $category->id, 'team_id' => $team1->id]);
+        $news = News::create([
             'title' => 'Noticia',
             'content' => 'Contenido',
             'source' => 'Prueba',
             'url' => 'https://example.com/noticia',
             'published_at' => now(),
         ]);
+
+        return [
+            '{category}' => $category->id,
+            '{player}' => $player->id,
+            '{game}' => $game->id,
+            '{result}' => $result->id,
+            '{news}' => $news->id,
+        ];
     }
 
     public static function publicPages(): array
     {
-        return self::pages(['/', '/sites', '/about', '/rules', '/contactUs', '/all', '/teams', '/teams/uno', '/results', '/results/list', '/results/1']);
+        return self::pages(['/', '/sites', '/about', '/rules', '/contactUs', '/all', '/teams', '/teams/uno', '/results', '/results/list', '/results/{result}']);
     }
 
     public static function privatePages(): array
     {
         return self::pages([
-            '/dashboard', '/profile', '/news', '/news/1',
+            '/dashboard', '/profile', '/news', '/news/{news}',
             '/teams/create', '/teams/uno/edit',
-            '/results/create', '/results/1/edit', '/results/1/delete',
-            '/games', '/games/create', '/games/1', '/games/1/edit',
-            '/categories', '/categories/create', '/categories/1', '/categories/1/edit',
-            '/players', '/players/create', '/players/1', '/players/1/edit',
+            '/results/create', '/results/{result}/edit', '/results/{result}/delete',
+            '/games', '/games/create', '/games/{game}', '/games/{game}/edit',
+            '/categories', '/categories/create', '/categories/{category}', '/categories/{category}/edit',
+            '/players', '/players/create', '/players/{player}', '/players/{player}/edit',
         ]);
     }
 
@@ -70,7 +82,7 @@ class PagesTest extends TestCase
     #[DataProvider('publicPages')]
     public function test_public_pages_are_displayed(string $url): void
     {
-        $this->seedData();
+        $url = strtr($url, $this->seedData());
 
         $this->get($url)->assertOk();
     }
@@ -78,7 +90,7 @@ class PagesTest extends TestCase
     #[DataProvider('privatePages')]
     public function test_private_pages_require_login_and_are_displayed(string $url): void
     {
-        $this->seedData();
+        $url = strtr($url, $this->seedData());
 
         $this->get($url)->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get($url)->assertOk();
