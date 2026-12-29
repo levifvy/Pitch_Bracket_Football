@@ -3,7 +3,7 @@
 @section('title', $game->team1->name . ' vs ' . $game->team2->name)
 
 @php
-$editable = $game->hasStarted() && Gate::allows('manage', $game);
+$editable = Gate::allows('save-result', $game);
 $sides = ['home' => $game->team1, 'away' => $game->team2];
 $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' => 'Yellow cards', 'red_cards' => 'Red cards'];
 @endphp
@@ -27,23 +27,15 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
 
     {{-- Never hide the form without saying why --}}
     @if (! $editable)
-        <div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5" role="note">
-            @can('manage', $game)
-                <div>
-                    <p class="font-semibold">This game hasn't started yet</p>
-                    <p class="mt-1 text-sm text-gray-600">You can save goals, fouls and cards from {{ $game->game_date->format('D j M Y, H:i') }}. If it's being played already, start it now and its date will change to today.</p>
-                </div>
-                <button type="submit" form="start-game" class="btn btn-primary">Start now</button>
-            @else
-                <div>
-                    <p class="font-semibold">You can't save the result of this game</p>
-                    <p class="mt-1 text-sm text-gray-600">Only the organiser of the category {{ $game->category->name }} or an administrator can do it.@if (! $game->category->user_id) This category has no organiser, so it has to be an administrator.@endif</p>
-                </div>
-            @endcan
+        <div class="card mb-6 p-5" role="note">
+            <p class="font-semibold">You can't save the result of this game</p>
+            <p class="mt-1 text-sm text-gray-600">Only the organiser of the category {{ $game->category->name }} or an administrator can do it.</p>
         </div>
-        @can('manage', $game)
-            <form id="start-game" method="POST" action="{{ route('games.start', $game) }}" class="hidden">@csrf</form>
-        @endcan
+    @elseif (! $game->hasStarted())
+        <div class="card mb-6 p-5" role="note">
+            <p class="font-semibold">This game is scheduled for {{ $game->game_date->format('D j M Y, H:i') }}</p>
+            <p class="mt-1 text-sm text-gray-600">If you save its result now, the date of the game will change to the current one.</p>
+        </div>
     @endif
 
     <form method="POST" action="{{ route('games.result.update', $game) }}" data-confirm="{{ $game->isPlayed() ? 'This will replace the result saved before.' : 'The standings will be updated with this match.' }}" data-confirm-label="Save result"
@@ -110,7 +102,7 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                             @endforeach
                         </dl>
                     @else
-                        <p class="text-gray-600">{{ $game->hasStarted() ? 'The organiser hasn\'t saved the result yet.' : 'The result can be saved once the game starts.' }}</p>
+                        <p class="text-gray-600">The result hasn't been saved yet.</p>
                     @endif
 
                     @php($squad = $editable ? $squads[$team->id] : $squads[$team->id]->whereIn('id', $stats->keys()))

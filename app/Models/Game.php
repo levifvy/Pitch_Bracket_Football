@@ -112,6 +112,10 @@ class Game extends Model
                 $this->playerStats()->create([...$stats, 'player_id' => $id, 'team_id' => $teams[$id]]);
             }
 
+            // Saving the result of an upcoming game means that it has been played already
+            if (! $this->hasStarted()) {
+                $this->game_date = now()->startOfMinute();
+            }
             $this->played_at ??= now();
             $this->save();
         });
