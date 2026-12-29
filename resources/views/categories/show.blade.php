@@ -14,6 +14,6 @@
     @if ($teams->isEmpty())
         <x-empty-state title="No teams in this category"><a href="{{ route('teams.create') }}" class="link">Register a team</a></x-empty-state>
     @else
-        @include('teams.partials.grid')
+        @include('results.partials.standings', ['first' => 1])
     @endif
 @endsection

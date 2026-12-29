@@ -17,8 +17,8 @@
                         <th scope="col" class="num w-12">#</th>
                         <th scope="col">Player</th>
                         <th scope="col" class="max-md:hidden">Team</th>
-                        <th scope="col" class="num max-sm:hidden">Games</th>
-                        <th scope="col" class="num max-md:hidden">Fouls</th>
+                        <th scope="col" class="num max-sm:hidden">Played</th>
+                        <th scope="col" class="num max-md:hidden"><abbr title="Fouls committed" class="no-underline">Fouls</abbr></th>
                         <th scope="col" class="num">Cards</th>
                         <th scope="col" class="num">Goals</th>
                     </tr>

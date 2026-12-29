@@ -3,14 +3,13 @@
         <x-crest :name="$result->team->name" size="size-16 text-2xl" class="ring-2 ring-white/20" />
         <div>
             <p class="display text-5xl leading-none tabular-nums">{{ $result->score }}</p>
+            @if ($result->outcome())<p class="mt-2 font-semibold">{{ $result->outcome() }}</p>@endif
             <p class="mt-1 text-sm text-brand-200">points in {{ $result->category->name }}</p>
         </div>
     </div>
     <dl class="card grid grid-cols-2 sm:grid-cols-3">
         <x-stat label="Goals" :value="$result->goals" />
-        @if ($result->goals_against !== null)
-            <x-stat label="Goals against" :value="$result->goals_against" />
-        @endif
+        <x-stat label="Goals against" :value="$result->goals_against ?? '–'" />
         <x-stat label="Fouls committed" :value="$result->fouls_commited" />
         <x-stat label="Fouls received" :value="$result->fouls_received" />
         <x-stat label="Yellow cards" :value="$result->yellow_cards" booking="yellow" />

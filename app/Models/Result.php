@@ -56,6 +56,12 @@ class Result extends Model
         static::deleted(fn (Result $result) => Team::find($result->team_id)?->recalculate());
     }
 
+    /** Won, Drawn or Lost, or null when the rival's goals are unknown */
+    public function outcome(): ?string
+    {
+        return $this->goals_against === null ? null : [-1 => 'Lost', 0 => 'Drawn', 1 => 'Won'][$this->match_results];
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

@@ -13,14 +13,7 @@
     </div>
 
     @if ($selected)
-        <dl class="card mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-            <x-stat label="Score" :value="$selected->score" />
-            <x-stat label="Played" :value="$selected->played" />
-            <x-stat label="Won" :value="$selected->wins" />
-            <x-stat label="Drawn" :value="$selected->draws" />
-            <x-stat label="Lost" :value="$selected->losses" />
-            <x-stat label="Goals" :value="$selected->goals" />
-        </dl>
+        <div class="mb-6">@include('results.partials.record', ['team' => $selected])</div>
     @endif
 
     @if ($results->isEmpty())
@@ -31,8 +24,12 @@
                 <thead>
                     <tr>
                         <th scope="col">Team</th>
-                        <th scope="col" class="max-md:hidden">Against</th>
+                        <th scope="col" class="max-md:hidden">Rival</th>
+                        <th scope="col" class="max-sm:hidden">Result</th>
                         <th scope="col" class="num">Goals</th>
+                        <th scope="col" class="num"><abbr title="Goals against" class="no-underline">Against</abbr></th>
+                        <th scope="col" class="num max-lg:hidden"><abbr title="Fouls committed" class="no-underline">Fouls</abbr></th>
+                        <th scope="col" class="num max-sm:hidden">Cards</th>
                         <th scope="col" class="num">Score</th>
                         <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
@@ -53,7 +50,11 @@
                                     <span class="text-gray-600">{{ $result->carried_over ? 'Previous totals' : 'Manual result' }}</span>
                                 @endif
                             </td>
-                            <td class="num whitespace-nowrap">{{ $result->goals }}@if ($result->goals_against !== null) - {{ $result->goals_against }}@endif</td>
+                            <td class="max-sm:hidden">{{ $result->outcome() ?? '–' }}</td>
+                            <td class="num">{{ $result->goals }}</td>
+                            <td class="num">{{ $result->goals_against ?? '–' }}</td>
+                            <td class="num max-lg:hidden">{{ $result->fouls_commited }}</td>
+                            <td class="num whitespace-nowrap max-sm:hidden"><x-cards :yellow="$result->yellow_cards" :red="$result->red_cards" /></td>
                             <td class="num display text-xl text-heading">{{ $result->score }}</td>
                             <td>
                                 @can('manage', $result)

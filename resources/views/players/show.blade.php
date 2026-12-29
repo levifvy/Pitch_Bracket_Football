@@ -19,9 +19,9 @@
                 </span>
             </a>
             <dl class="grid grid-cols-2 p-2 sm:grid-cols-3">
-                <x-stat label="Games" :value="$stats->count()" />
+                <x-stat label="Played" :value="$stats->count()" />
                 <x-stat label="Goals" :value="$stats->sum('goals')" />
-                <x-stat label="Fouls" :value="$stats->sum('fouls_commited')" />
+                <x-stat label="Fouls committed" :value="$stats->sum('fouls_commited')" />
                 <x-stat label="Yellow cards" :value="$stats->sum('yellow_cards')" booking="yellow" />
                 <x-stat label="Red cards" :value="$stats->sum('red_cards')" booking="red" />
                 <x-stat label="Age" :value="$player->age" />

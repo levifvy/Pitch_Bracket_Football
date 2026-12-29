@@ -1,5 +1,8 @@
 <dl class="divide-y divide-gray-100">
-    @foreach ([['Win', '+10'], ['Goal', '+5'], ['Draw', '0'], ['Foul committed', '−2'], ['Yellow card', '−3'], ['Red card', '−4'], ['Loss', '−10']] as [$event, $points])
+    {{-- The same points that are used to work out the score --}}
+    @php($values = App\Models\Result::POINTS)
+    @foreach (['Win' => $values['match_results'], 'Goal' => $values['goals'], 'Draw' => 0, 'Foul committed' => $values['fouls_commited'], 'Yellow card' => $values['yellow_cards'], 'Red card' => $values['red_cards'], 'Loss' => -$values['match_results']] as $event => $value)
+        @php($points = ($value > 0 ? '+' : ($value < 0 ? '−' : '')) . abs($value))
         <div class="flex items-center justify-between py-2.5">
             <dt class="flex items-center gap-2 text-gray-700">
                 @if (str_ends_with($event, 'card'))<span @class(['booking', 'bg-red-600' => $event === 'Red card', 'bg-yellow-400' => $event === 'Yellow card'])></span>@endif

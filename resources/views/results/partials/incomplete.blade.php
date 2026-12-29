@@ -1,0 +1,1 @@
+<p class="mt-2 text-sm text-gray-600">* Includes earlier results without the rival's goals. They count towards goals, fouls, cards and score, but not towards games played, won, drawn, lost or goals against.</p>

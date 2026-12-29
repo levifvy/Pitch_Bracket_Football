@@ -81,7 +81,7 @@ class Team extends Model
 
     /**
      * Adds played, wins, draws, losses and goals_against to each team. Results without the rival's
-     * goals, such as the carried over totals, don't say how the match ended.
+     * goals, such as the carried over totals, don't say how the match ended: incomplete tells who has any.
      */
     public function scopeWithRecord(Builder $query): void
     {
@@ -93,7 +93,8 @@ class Team extends Model
             'results as wins' => $results(1),
             'results as draws' => $results(0),
             'results as losses' => $results(-1),
-        ])->withSum('results as goals_against', 'goals_against');
+        ])->withSum('results as goals_against', 'goals_against')
+            ->withExists(['results as incomplete' => fn ($query) => $query->whereNull('goals_against')]);
     }
 
     public function scopeRanked(Builder $query): void

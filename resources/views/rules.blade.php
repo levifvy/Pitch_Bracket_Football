@@ -15,7 +15,7 @@
                 <h2 class="display text-2xl text-heading">Matches</h2>
                 <ul class="mt-4 list-disc space-y-3 pl-5 text-gray-700 marker:text-pitch-600">
                     <li>Teams can only play against teams in the same category.</li>
-                    <li>The winner gets 10 points and the loser loses 10 points.</li>
+                    <li>The winner gets {{ App\Models\Result::POINTS['match_results'] }} points and the loser loses the same.</li>
                     <li>If the match is a draw, nobody gets points for the outcome.</li>
                     <li>Goals, fouls and cards count in every match, whatever the outcome.</li>
                     <li>Teams with the same score are ordered by goals.</li>

@@ -24,18 +24,7 @@
         </div>
     </div>
 
-    <dl class="card mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-        <x-stat label="Played" :value="$team->played" />
-        <x-stat label="Won" :value="$team->wins" />
-        <x-stat label="Drawn" :value="$team->draws" />
-        <x-stat label="Lost" :value="$team->losses" />
-        <x-stat label="Goals against" :value="$team->goals_against ?? 0" />
-        <x-stat label="Goals" :value="$team->goals" />
-        <x-stat label="Fouls committed" :value="$team->fouls_commited" />
-        <x-stat label="Fouls received" :value="$team->fouls_received" />
-        <x-stat label="Yellow cards" :value="$team->yellow_cards" booking="yellow" />
-        <x-stat label="Red cards" :value="$team->red_cards" booking="red" />
-    </dl>
+    <div class="mt-6">@include('results.partials.record')</div>
 
     <div class="mt-10 mb-4 flex items-end justify-between gap-4">
         <h2 class="display text-3xl text-heading">Latest games</h2>
