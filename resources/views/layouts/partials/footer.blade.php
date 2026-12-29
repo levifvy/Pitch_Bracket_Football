@@ -1,4 +1,4 @@
-<footer class="mt-auto bg-brand-950 text-brand-200">
+<footer class="mt-auto bg-brand-900 bg-night text-brand-100">
     <div class="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div>
             <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-white">

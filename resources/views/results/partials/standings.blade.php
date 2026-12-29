@@ -22,10 +22,13 @@
                     <td class="num display text-xl text-accent">{{ $first + $loop->index }}</td>
                     <td>
                         <a href="{{ route('teams.show', $team) }}" class="flex items-center gap-3">
-                            <x-crest :name="$team->name" class="max-sm:hidden" />
+                            <x-crest :team="$team" class="max-sm:hidden" />
                             <span class="min-w-0">
                                 <span class="block font-semibold text-gray-900">{{ $team->name }}</span>
                                 <span class="block text-xs text-gray-600">{{ $team->category->name }}</span>
+                                {{-- What the hidden columns say --}}
+                                <span class="mt-0.5 block text-xs text-gray-600 md:hidden">{{ $team->wins }} W, {{ $team->draws }} D, {{ $team->losses }} L<span class="sm:hidden">, {{ $team->goals }} {{ Str::plural('goal', $team->goals) }}</span>, {{ $team->goals_against ?? '–' }} against</span>
+                                <span class="mt-0.5 block text-xs text-gray-600 lg:hidden">{{ $team->fouls_commited }} {{ Str::plural('foul', $team->fouls_commited) }}<span class="ml-3 sm:hidden"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></span></span>
                             </span>
                         </a>
                     </td>

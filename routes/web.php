@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\GameResultController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImageController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ProfileController;
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('games/{game}/result', [GameResultController::class, 'destroy'])->name('games.result.destroy');
     Route::resource('categories', CategoryController::class);
     Route::resource('players', PlayerController::class);
+    Route::get('players/{player}/image', [ImageController::class, 'player'])->name('players.image');
     Route::get('news', [NewsController::class, 'index'])->name('news.index');
     Route::get('news/{news}', [NewsController::class, 'show'])->name('news.show');
 });
@@ -42,6 +44,7 @@ Route::middleware('auth')->group(function () {
 // Consulta pública de equipos y clasificación
 Route::redirect('all', 'teams')->name('all');
 Route::resource('teams', TeamController::class)->only(['index', 'show']);
+Route::get('teams/{team}/image', [ImageController::class, 'team'])->name('teams.image');
 Route::get('results/list', [ResultController::class, 'list'])->name('results.list');
 Route::get('results/categories', [ResultController::class, 'categories'])->name('results.categories');
 Route::resource('results', ResultController::class)->only(['index', 'show']);

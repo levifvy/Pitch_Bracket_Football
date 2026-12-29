@@ -50,19 +50,14 @@ class ResultController extends Controller
         return view('results.list', compact('results', 'teams', 'selected'));
     }
 
-    /** Ranking of the players who have taken part in a match */
+    /** Ranking of the players by merit */
     public function players(Request $request)
     {
-        $filters = $request->validate(['category' => 'nullable|integer']);
+        $filters = $request->validate(['category' => 'nullable|integer', 'position' => ['nullable', Rule::in(Player::POSITIONS)]]);
         $players = Player::with('team.category')
-            ->has('stats')
+            ->withMerit()->ranked()
             ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereRelation('team', 'category_id', $id))
-            ->withCount('stats as played')
-            ->withSum('stats as goals', 'goals')
-            ->withSum('stats as fouls', 'fouls_commited')
-            ->withSum('stats as yellow_cards', 'yellow_cards')
-            ->withSum('stats as red_cards', 'red_cards')
-            ->orderByDesc('goals')->orderBy('red_cards')->orderBy('yellow_cards')->orderBy('name')->orderBy('id')
+            ->when($filters['position'] ?? null, fn ($query, $position) => $query->where('position', $position))
             ->paginate(25)
             ->withQueryString();
         $categories = Category::orderBy('name')->get();

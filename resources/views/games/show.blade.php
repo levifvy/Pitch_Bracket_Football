@@ -58,15 +58,15 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
         @csrf
         @method('PUT')
 
-        <section class="rounded-xl bg-brand-950 px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="Scoreboard">
+        <section class="hero-panel px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="Scoreboard">
             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center sm:gap-8">
                 <div class="min-w-0">
-                    <x-crest :name="$game->team1->name" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
+                    <x-crest :team="$game->team1" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team1->name }}</h2>
                 </div>
                 <p class="display text-6xl whitespace-nowrap tabular-nums sm:text-8xl"><span @if ($editable) x-text="goals1 || 0" @endif>{{ $game->isPlayed() ? $game->goalsOf($game->team1_id) : 0 }}</span><span class="mx-2 text-brand-300 sm:mx-4">:</span><span @if ($editable) x-text="goals2 || 0" @endif>{{ $game->isPlayed() ? $game->goalsOf($game->team2_id) : 0 }}</span></p>
                 <div class="min-w-0">
-                    <x-crest :name="$game->team2->name" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
+                    <x-crest :team="$game->team2" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team2->name }}</h2>
                 </div>
             </div>
@@ -106,6 +106,9 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                     @endif
 
                     @php($squad = $editable ? $squads[$team->id] : $squads[$team->id]->whereIn('id', $stats->keys()))
+                    @if ($editable && $squad->isNotEmpty())
+                        <p class="mt-5 text-sm text-gray-600">Mark who played. ★ is an optional rating from 1 to 10 for the player ranking.</p>
+                    @endif
                     @if ($squad->isNotEmpty())
                         <div class="relative -mx-5 mt-6 overflow-x-auto border-t border-gray-100 sm:-mx-6">
                             <table class="data-table">
@@ -113,9 +116,10 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                                 <thead>
                                     <tr>
                                         <th scope="col">{{ $editable ? 'Who played' : 'Player' }}</th>
-                                        @foreach (['Goals', 'Fouls'] as $label)<th scope="col" class="num max-sm:!px-1 sm:!px-2">{{ $label }}</th>@endforeach
-                                        <th scope="col" class="num max-sm:!px-1 sm:!px-2"><span class="booking bg-yellow-400"></span><span class="sr-only">Yellow cards</span></th>
-                                        <th scope="col" class="num max-sm:!px-1 sm:!px-2"><span class="booking bg-red-600"></span><span class="sr-only">Red cards</span></th>
+                                        @foreach (['Goals', 'Fouls'] as $label)<th scope="col" class="num max-sm:!px-0.5 sm:!px-2">{{ $label }}</th>@endforeach
+                                        <th scope="col" class="num max-sm:!px-0.5 sm:!px-2"><span class="booking bg-yellow-400"></span><span class="sr-only">Yellow cards</span></th>
+                                        <th scope="col" class="num max-sm:!px-0.5 sm:!px-2"><span class="booking bg-red-600"></span><span class="sr-only">Red cards</span></th>
+                                        <th scope="col" class="num max-sm:!px-0.5 sm:!px-2"><abbr title="Rating from 1 to 10" class="text-base leading-none no-underline">★</abbr><span class="sr-only">Rating</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -123,7 +127,7 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                                         <tr>
                                             <td>
                                                 @if ($editable)
-                                                    <label class="flex items-center gap-2.5 font-medium">
+                                                    <label class="flex items-center gap-2 font-medium sm:gap-2.5">
                                                         <input type="checkbox" name="players[{{ $player->id }}][played]" value="1" class="size-5 rounded border-gray-300 text-brand-600 not-checked:bg-surface" @checked(session()->hasOldInput() ? old("players.$player->id.played") : $stats->has($player->id))>
                                                         {{ $player->full_name }}
                                                     </label>
@@ -132,14 +136,21 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                                                 @endif
                                             </td>
                                             @foreach ($statLabels as $stat => $label)
-                                                <td class="num max-sm:!px-1 sm:!px-2">
+                                                <td class="num max-sm:!px-0.5 sm:!px-2">
                                                     @if ($editable)
-                                                        <input type="number" name="players[{{ $player->id }}][{{ $stat }}]" min="0" max="{{ ['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99 }}" inputmode="numeric" class="input ml-auto !w-9 px-1 sm:!w-14 sm:px-2 text-right" aria-label="{{ $label }}, {{ $player->full_name }}" value="{{ old("players.$player->id.$stat", $stats->get($player->id)?->$stat ?: '') }}">
+                                                        <input type="number" name="players[{{ $player->id }}][{{ $stat }}]" min="0" max="{{ ['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99 }}" inputmode="numeric" class="input ml-auto !w-8 !px-0.5 text-center sm:!w-12" aria-label="{{ $label }}, {{ $player->full_name }}" value="{{ old("players.$player->id.$stat", $stats->get($player->id)?->$stat ?: '') }}">
                                                     @else
                                                         {{ $stats[$player->id]->$stat }}
                                                     @endif
                                                 </td>
                                             @endforeach
+                                            <td class="num max-sm:!px-0.5 sm:!px-2">
+                                                @if ($editable)
+                                                    <input type="number" name="players[{{ $player->id }}][rating]" min="1" max="10" inputmode="numeric" class="input ml-auto !w-8 !px-0.5 text-center sm:!w-12" aria-label="Rating, {{ $player->full_name }}" value="{{ old("players.$player->id.rating", $stats->get($player->id)?->rating) }}">
+                                                @else
+                                                    {{ $stats[$player->id]->rating ?? '–' }}
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

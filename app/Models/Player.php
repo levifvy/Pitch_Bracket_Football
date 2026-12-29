@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasImage;
 use App\Models\Concerns\Searchable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Player extends Model
 {
-    use HasFactory, Searchable;
+    use HasFactory, HasImage, Searchable;
 
     public const SEARCHABLE = ['name', 'last_name'];
 
@@ -39,6 +41,25 @@ class Player extends Model
     public function stats(): HasMany
     {
         return $this->hasMany(PlayerStat::class);
+    }
+
+    /** Adds played, wins, goals, fouls_commited, yellow_cards, red_cards, rating (the average) and merit */
+    public function scopeWithMerit(Builder $query): void
+    {
+        $totals = ['played', 'wins', ...PlayerStat::STATS, 'merit'];
+
+        $query->leftJoinSub(PlayerStat::totals(), 'totals', 'totals.player_id', '=', 'players.id')
+            ->select('players.*', 'totals.rating')
+            ->selectRaw(collect($totals)->map(fn ($total) => "COALESCE(totals.$total, 0) AS $total")->implode(', '))
+            ->withCasts([...array_fill_keys($totals, 'integer'), 'rating' => 'float']);
+    }
+
+    /** After withMerit. Players who haven't played yet go last */
+    public function scopeRanked(Builder $query): void
+    {
+        $query->orderByRaw('CASE WHEN totals.played IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('totals.merit')->orderByDesc('totals.goals')
+            ->orderBy('players.name')->orderBy('players.id');
     }
 
     protected function fullName(): Attribute

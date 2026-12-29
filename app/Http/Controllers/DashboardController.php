@@ -19,6 +19,7 @@ class DashboardController extends Controller
         $playersCount = Player::count();
         $teamsCount = Team::count();
         $usersCount = User::count();
+        $topPlayers = Player::with('team')->withMerit()->ranked()->whereNotNull('totals.played')->take(5)->get();
 
         // Pasar los datos a la vista
         return view('dashboard', compact(
@@ -26,7 +27,8 @@ class DashboardController extends Controller
             'gamesCount',
             'playersCount',
             'teamsCount',
-            'usersCount'
+            'usersCount',
+            'topPlayers'
         ));
     }
 }

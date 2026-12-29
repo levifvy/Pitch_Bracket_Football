@@ -19,7 +19,7 @@
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($cards as [$title, $text, $route, $image])
             <li>
-                <a href="{{ route($route) }}" class="card group block h-full overflow-hidden transition-shadow hover:shadow-md">
+                <a href="{{ route($route) }}" class="card group block h-full overflow-hidden card-link">
                     <img src="{{ asset("img/$image") }}" alt="" class="aspect-video w-full object-cover" loading="lazy">
                     <div class="p-5">
                         <h2 class="display text-2xl text-heading group-hover:text-accent">{{ $title }}</h2>

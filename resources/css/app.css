@@ -41,6 +41,14 @@
   --color-danger-tint: #fef2f2;
   --color-success: #156d40;
   --color-success-tint: #eefaf3;
+
+  /* Night sky over the pitch: the gradient of the header, the footer and the highlighted panels */
+  --background-image-night: linear-gradient(115deg, #1c0d38 0%, #3b1d73 55%, #155e5b 100%);
+  /* Soft light behind the pages */
+  --background-image-page:
+    radial-gradient(60rem 32rem at 100% -8rem, #d9f3e7 0%, transparent 70%),
+    radial-gradient(60rem 36rem at -10% -10rem, #e6daf8 0%, transparent 70%),
+    linear-gradient(180deg, #fbfaff 0%, #f5f7fc 100%);
 }
 
 @layer base {
@@ -66,6 +74,11 @@
     --color-danger-tint: #3b1420;
     --color-success: #86e3ae;
     --color-success-tint: #10301f;
+
+    --background-image-page:
+      radial-gradient(60rem 32rem at 100% -8rem, #123c3a 0%, transparent 70%),
+      radial-gradient(60rem 36rem at -10% -10rem, #321a5c 0%, transparent 70%),
+      linear-gradient(180deg, #150d24 0%, #120b1e 100%);
   }
 
   *,
@@ -107,18 +120,26 @@
   }
 
   .card {
-    @apply rounded-xl border border-gray-200 bg-surface shadow-xs;
+    @apply rounded-xl border border-gray-200/80 bg-surface shadow-sm shadow-brand-900/5;
+  }
+  /* A card that is a link */
+  .card-link {
+    @apply transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/10;
+  }
+
+  .hero-panel {
+    @apply rounded-xl bg-brand-900 bg-night text-white shadow-lg shadow-brand-900/20;
   }
 
   /* Buttons */
   .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-700 text-white hover:bg-brand-600;
+    @apply bg-brand-700 bg-linear-to-r from-brand-700 to-brand-600 text-white shadow-sm shadow-brand-700/30 hover:brightness-115;
   }
   .btn-accent {
-    @apply bg-pitch-400 text-brand-950 hover:bg-pitch-300;
+    @apply bg-pitch-400 bg-linear-to-r from-pitch-400 to-teal-300 text-brand-950 hover:brightness-110;
   }
   .btn-secondary {
     @apply border-gray-300 bg-surface text-gray-700 hover:bg-gray-50;
@@ -147,6 +168,9 @@
   .input {
     @apply block min-h-11 w-full rounded-lg border-gray-300 bg-surface text-base text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:ring-brand-600 sm:text-sm;
   }
+  .file-input {
+    @apply block w-full rounded-lg text-sm text-gray-700 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-gray-300 file:bg-surface file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-tint;
+  }
   .input[aria-invalid='true'] {
     @apply border-red-600;
   }
@@ -156,7 +180,7 @@
     @apply w-full text-left text-sm text-gray-700;
   }
   .data-table th {
-    @apply border-b border-gray-200 bg-gray-50 px-2.5 py-3 text-xs font-semibold whitespace-nowrap text-gray-600 sm:px-4;
+    @apply border-b border-gray-200 bg-tint px-2.5 py-3 text-xs font-semibold whitespace-nowrap text-gray-600 sm:px-4;
   }
   .data-table td {
     @apply border-b border-gray-100 px-2.5 py-3 align-middle sm:px-4;
