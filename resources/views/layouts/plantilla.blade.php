@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>@yield('title', 'Home') · Manager Football Teams</title>
+    <title>@yield('title', 'Home') · {{ config('app.name') }}</title>
     @include('layouts.partials.head')
 </head>
 <body class="flex min-h-dvh flex-col bg-gray-50 font-sans text-gray-900 antialiased">

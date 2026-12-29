@@ -2,125 +2,96 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Team;
 use App\Models\Category;
+use App\Models\Team;
 use Illuminate\Http\Request;
-use App\Http\Requests\StoreTeam;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TeamController extends Controller
 {
-    public function index(){
-        $teams = Team::with('category')->orderBy('id', 'desc')->paginate(50);
-        return view('teams.index', compact('teams'));
+    public function index(Request $request)
+    {
+        $filters = $request->validate(['q' => 'nullable|string|max:100', 'category' => 'nullable|integer']);
+        $teams = Team::with('category')
+            ->search($filters['q'] ?? null)
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->orderBy('name')
+            ->paginate(24)
+            ->withQueryString();
+        $categories = Category::orderBy('name')->get();
+
+        return view('teams.index', compact('teams', 'categories'));
     }
 
-    public function create(){
-        $categories = Category::all();
-        Category::pluck('name', 'id');
-        return view('teams.create', compact('categories'));
+    public function create()
+    {
+        return view('teams.create', ['categories' => Category::orderBy('name')->get()]);
     }
-    
-    public function store(StoreTeam $request){
-        $validatedData = $request->validated();
-        $team = new Team();
-        $team->category_id = $validatedData['category_id'];
-        $team->name = $validatedData['name'];
-        $team->description = $validatedData['description'];
-        $team->slug = Str::slug($validatedData['name']);
-        $team->save();
-        return redirect()->route('teams.show', $team);
+
+    public function store(Request $request)
+    {
+        $team = Team::createFor($request->user(), $this->validated($request));
+
+        return redirect()->route('teams.show', $team)->with('success', 'Team created successfully.');
+    }
+
+    public function show(string $slug)
+    {
+        $team = Team::with('category')->withRecord()->where('slug', $slug)->firstOrFail();
+        $games = $team->games()->with(['team1', 'team2', 'category', 'results'])->latest('game_date')->take(10)->get();
+        $players = $team->players()->withCount('stats as played')->withSum('stats as goals', 'goals')->orderBy('name')->get();
+
+        return view('teams.show', compact('team', 'games', 'players'));
+    }
+
+    public function edit(Team $team)
+    {
+        Gate::authorize('manage', $team);
+
+        return view('teams.edit', ['team' => $team, 'categories' => Category::orderBy('name')->get()]);
+    }
+
+    public function update(Request $request, Team $team)
+    {
+        Gate::authorize('manage', $team);
+        $team->fill($this->validated($request, $team));
+
+        if ($team->isDirty('category_id') && $team->games()->exists()) {
+            throw ValidationException::withMessages(['category_id' => 'This team has games in its category, so it can\'t change to another one.']);
         }
-    
-    public function show(Team $team){
-        return view('teams.show', compact('team'));
+
+        // The slug doesn't change, so links to the team keep working
+        DB::transaction(function () use ($team) {
+            $team->save();
+            $team->results()->update(['category_id' => $team->category_id]);
+        });
+
+        return redirect()->route('teams.show', $team)->with('success', 'Team updated successfully.');
     }
 
-    public function edit(Team $team){
-        $categories = Category::all();
-        Category::pluck('name', 'id');
-        $teams = Team::all();
-        Team::pluck('name', 'id');
-        return view('teams.edit', compact('team', 'categories', 'teams'));
-    }
-
-    public function update(Request $request, Team $team){
-        $team->category_id = $request->category_id;
-        $team->name = $request->name;
-        $team->description = $request->description;
-    
-        $team->save();
-
-        return redirect()->route('teams.show', $team);
-    }
-     
-    public function destroy(Team $team){
-        $team->delete();
-        return redirect()->route('teams.index');
-    }
-
-    public function storeResults(Request $request)
+    public function destroy(Team $team)
     {
-        $rules = [
-            'team_id1' => 'required|exists:teams,id',
-            'category_id1' => 'required|exists:categories,id',
-            'goals1' => 'integer',
-            'fouls_commited1' => 'integer',
-            'fouls_received1' => 'integer',
-            'red_cards1' => 'integer',
-            'yellow_cards1' => 'integer',
-            'team_id2' => 'required|exists:teams,id',
-            'category_id2' => 'required|exists:categories,id',
-            'goals2' => 'integer',
-            'fouls_commited2' => 'integer',
-            'fouls_received2' => 'integer',
-            'red_cards2' => 'integer',
-            'yellow_cards2' => 'integer',
-        ];
+        Gate::authorize('manage', $team);
 
-        $validatedData = $request->validate($rules);
-
-        $team1 = Team::find($validatedData['team_id1']);
-        $team2 = Team::find($validatedData['team_id2']);
-
-        // Increment team1 stats
-        $team1->goals += $validatedData['goals1'];
-        $team1->fouls_commited += $validatedData['fouls_commited1'];
-        $team1->fouls_received += $validatedData['fouls_received1'];
-        $team1->red_cards += $validatedData['red_cards1'];
-        $team1->yellow_cards += $validatedData['yellow_cards1'];
-        $team1->match_results += $this->calculateMatchResult($validatedData['goals1'], $validatedData['goals2']);
-        $team1->score = $this->calculateScore($team1);
-        $team1->save();
-
-        // Increment team2 stats
-        $team2->goals += $validatedData['goals2'];
-        $team2->fouls_commited += $validatedData['fouls_commited2'];
-        $team2->fouls_received += $validatedData['fouls_received2'];
-        $team2->red_cards += $validatedData['red_cards2'];
-        $team2->yellow_cards += $validatedData['yellow_cards2'];
-        $team2->match_results += $this->calculateMatchResult($validatedData['goals2'], $validatedData['goals1']);
-        $team2->score = $this->calculateScore($team2);
-        $team2->save();
-
-        return redirect()->route('results.index')->with('success', 'Results created successfully');
-    }
-
-    private function calculateMatchResult($goals1, $goals2)
-    {
-        if ($goals1 > $goals2) {
-            return 1; // Team 1 wins
-        } elseif ($goals1 < $goals2) {
-            return -1; // Team 2 wins
-        } else {
-            return 0; // Draw
+        // Deleting a team deletes its games, which belong to the organiser and change the rivals' scores
+        if ($team->games()->exists() && Gate::denies('manage', $team->category)) {
+            return back()->with('error', 'This team has games, so only the organiser of its category can delete it.');
         }
+
+        DB::transaction(fn () => $team->delete());
+
+        return redirect()->route('teams.index')->with('success', 'Team deleted successfully.');
     }
 
-    private function calculateScore($team)
+    private function validated(Request $request, ?Team $team = null): array
     {
-        return ($team->goals * 5) - ($team->fouls_commited * 2) - ($team->red_cards * 4) - ($team->yellow_cards * 3) + ($team->match_results * 10);
+        return $request->validate([
+            'category_id' => 'required|integer|exists:categories,id',
+            'name' => ['required', 'string', 'max:50', Rule::unique('teams')->ignore($team)],
+            'description' => 'required|string|min:10|max:2000',
+        ], attributes: ['name' => 'team name', 'category_id' => 'category']);
     }
-
 }

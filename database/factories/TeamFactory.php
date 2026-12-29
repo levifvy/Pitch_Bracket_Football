@@ -3,9 +3,7 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
-use App\Models\Team;
-use Faker\Factory as FakerFactory;
+use App\Models\Category;
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Team>
  */
@@ -18,18 +16,11 @@ class TeamFactory extends Factory
      */
     public function definition(): array
     {
-        $name = FakerFactory::create()->name();
+        // Totals such as the score aren't set here: they always come from the results
         return [
-            'name' => $name,
-            'slug' => Str::slug($name, '-'),
-            'category_id' => $this->faker->numberBetween(1, 5),
+            'name' => $this->faker->unique()->city() . ' ' . $this->faker->randomElement(['FC', 'United', 'Athletic', 'City']),
+            'category_id' => fn () => Category::inRandomOrder()->value('id') ?? Category::factory(),
             'description' => $this->faker->paragraph(),
-            'goals' => $this->faker->numberBetween(0, 10),
-            'fouls_commited' => $this->faker->numberBetween(0, 15),
-            'fouls_received' => $this->faker->numberBetween(0, 15),
-            'red_cards' => $this->faker->numberBetween(0, 15),
-            'yellow_cards' => $this->faker->numberBetween(0, 15),
-            'score' => $this->faker->numberBetween(0, 100),
         ];
     }
 }

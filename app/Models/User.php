@@ -42,13 +42,14 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'is_admin' => 'boolean',
     ];
 
     protected function name(): Attribute
     {
         return new Attribute(
-            get: fn($value) => ucwords($value),
-            set: fn($value) => strtolower($value)
+            get: fn ($value) => mb_convert_case((string) $value, MB_CASE_TITLE),
+            set: fn ($value) => mb_strtolower($value)
         );
     }
 

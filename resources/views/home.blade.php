@@ -16,10 +16,10 @@
         </div>
     </section>
 
-    <div class="shell grid gap-12 py-14 lg:grid-cols-[3fr_2fr] lg:py-20">
+    <div class="shell grid grid-cols-1 gap-12 py-14 lg:grid-cols-[3fr_2fr] lg:py-20">
         <section>
             <div class="mb-4 flex items-end justify-between gap-4">
-                <h2 class="display text-3xl text-brand-950">Top teams</h2>
+                <h2 class="display text-3xl text-heading">Top teams</h2>
                 <a href="{{ route('results.index') }}" class="link text-sm">Full standings</a>
             </div>
             @if ($topTeams->isEmpty())
@@ -28,14 +28,14 @@
                 <ol class="card divide-y divide-gray-100">
                     @foreach ($topTeams as $team)
                         <li>
-                            <a href="{{ route('teams.show', $team) }}" class="flex items-center gap-4 px-4 py-3.5 hover:bg-brand-50/60 sm:px-5">
+                            <a href="{{ route('teams.show', $team) }}" class="flex items-center gap-4 px-4 py-3.5 hover:bg-tint sm:px-5">
                                 <span class="display w-6 text-2xl text-brand-300 tabular-nums">{{ $loop->iteration }}</span>
                                 <x-crest :name="$team->name" />
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate font-semibold">{{ $team->name }}</span>
                                     <span class="block truncate text-sm text-gray-600">{{ $team->category->name }}</span>
                                 </span>
-                                <span class="display text-2xl text-brand-950 tabular-nums">{{ $team->score }}</span>
+                                <span class="display text-2xl text-heading tabular-nums">{{ $team->score }}</span>
                             </a>
                         </li>
                     @endforeach
@@ -44,7 +44,7 @@
         </section>
 
         <section>
-            <h2 class="display mb-4 text-3xl text-brand-950">How scoring works</h2>
+            <h2 class="display mb-4 text-3xl text-heading">How scoring works</h2>
             <div class="card px-5 py-2">
                 @include('results.partials.points')
             </div>

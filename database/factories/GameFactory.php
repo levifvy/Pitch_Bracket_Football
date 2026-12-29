@@ -33,7 +33,6 @@ class GameFactory extends Factory
             'category_id' => $category->id,
             'team1_id' => $team1->id,
             'team2_id' => $team2->id,
-            'game_winner' => $this->faker->randomElement([-1, 0, 1, 2]),
             'game_date' => $this->faker->dateTimeBetween('-1 week', '+1 week'),
         ];
     }

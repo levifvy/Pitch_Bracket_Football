@@ -2,9 +2,11 @@
 
 @plugin '@tailwindcss/forms';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-
-/* The site has a single light theme, so dark: utilities don't follow the OS setting */
+/*
+ * Dark theme: the .dark class on <html> redefines the grays and the tokens below, so views use the
+ * same classes in both themes. Use surface, heading, accent, tint, danger and success for anything
+ * that must change; white, brand-* and pitch-* are the same in both.
+ */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -30,9 +32,42 @@
   --color-pitch-400: #4fd58b;
   --color-pitch-600: #1b8a50;
   --color-pitch-700: #156d40;
+
+  --color-surface: #fff;
+  --color-heading: #190a2f;
+  --color-accent: #54288e;
+  --color-tint: #f7f4fc;
+  --color-danger: #b91c1c;
+  --color-danger-tint: #fef2f2;
+  --color-success: #156d40;
+  --color-success-tint: #eefaf3;
 }
 
 @layer base {
+  .dark {
+    color-scheme: dark;
+
+    --color-gray-50: #120b1e;
+    --color-gray-100: #2a2139;
+    --color-gray-200: #352a47;
+    --color-gray-300: #4a3d61;
+    --color-gray-400: #857a99;
+    --color-gray-500: #a196b3;
+    --color-gray-600: #b5abc5;
+    --color-gray-700: #cdc5d9;
+    --color-gray-800: #e0daea;
+    --color-gray-900: #f2eff7;
+
+    --color-surface: #1d1430;
+    --color-heading: #f6f2fc;
+    --color-accent: #c4a7ee;
+    --color-tint: #2a1d45;
+    --color-danger: #fca5a5;
+    --color-danger-tint: #3b1420;
+    --color-success: #86e3ae;
+    --color-success-tint: #10301f;
+  }
+
   *,
   ::after,
   ::before,
@@ -64,7 +99,7 @@
 
 @layer components {
   .shell {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
 
   .display {
@@ -72,7 +107,7 @@
   }
 
   .card {
-    @apply rounded-xl border border-gray-200 bg-white shadow-xs;
+    @apply rounded-xl border border-gray-200 bg-surface shadow-xs;
   }
 
   /* Buttons */
@@ -80,13 +115,13 @@
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-700 text-white hover:bg-brand-800;
+    @apply bg-brand-700 text-white hover:bg-brand-600;
   }
   .btn-accent {
     @apply bg-pitch-400 text-brand-950 hover:bg-pitch-300;
   }
   .btn-secondary {
-    @apply border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+    @apply border-gray-300 bg-surface text-gray-700 hover:bg-gray-50;
   }
   .btn-danger {
     @apply bg-red-700 text-white hover:bg-red-800;
@@ -95,14 +130,14 @@
     @apply text-white hover:bg-white/10;
   }
   .btn-icon {
-    @apply inline-flex size-10 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-brand-50 hover:text-brand-700;
+    @apply inline-flex size-10 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-tint hover:text-accent;
   }
   .btn-icon-danger {
-    @apply hover:bg-red-50 hover:text-red-700;
+    @apply hover:bg-danger-tint hover:text-danger;
   }
 
   .link {
-    @apply font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 hover:decoration-brand-700;
+    @apply font-medium text-accent underline decoration-brand-300 underline-offset-4 hover:decoration-accent;
   }
 
   /* Forms */
@@ -110,7 +145,7 @@
     @apply mb-1.5 block text-sm font-medium text-gray-800;
   }
   .input {
-    @apply block min-h-11 w-full rounded-lg border-gray-300 bg-white text-base text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:ring-brand-600 sm:text-sm;
+    @apply block min-h-11 w-full rounded-lg border-gray-300 bg-surface text-base text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:ring-brand-600 sm:text-sm;
   }
   .input[aria-invalid='true'] {
     @apply border-red-600;
@@ -121,23 +156,23 @@
     @apply w-full text-left text-sm text-gray-700;
   }
   .data-table th {
-    @apply border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-semibold whitespace-nowrap text-gray-600;
+    @apply border-b border-gray-200 bg-gray-50 px-2.5 py-3 text-xs font-semibold whitespace-nowrap text-gray-600 sm:px-4;
   }
   .data-table td {
-    @apply border-b border-gray-100 px-4 py-3 align-middle;
+    @apply border-b border-gray-100 px-2.5 py-3 align-middle sm:px-4;
   }
   .data-table tbody tr:last-child td {
     @apply border-b-0;
   }
   .data-table tbody tr {
-    @apply transition-colors hover:bg-brand-50/60;
+    @apply transition-colors hover:bg-tint;
   }
   .data-table .num {
     @apply text-right tabular-nums;
   }
 
   .badge {
-    @apply inline-flex items-center rounded-md bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800;
+    @apply inline-flex items-center rounded-md bg-tint px-2 py-0.5 text-xs font-medium text-accent ring-1 ring-accent/20 ring-inset;
   }
 
   /* Red and yellow booking cards */
@@ -151,8 +186,15 @@
   .nav-item[aria-current='page'] {
     @apply bg-white/10 text-white;
   }
+  /* Links that switch between views of the same data */
+  .tab {
+    @apply border-b-2 border-transparent px-1 py-3 text-sm font-medium whitespace-nowrap text-gray-600 hover:border-gray-300 hover:text-gray-900;
+  }
+  .tab[aria-current='page'] {
+    @apply border-accent text-accent;
+  }
   .menu-item {
-    @apply flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-brand-50 hover:text-brand-800;
+    @apply flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-tint hover:text-accent;
   }
 
   dialog::backdrop {
@@ -167,15 +209,4 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-
-/* Positions skip the rows hidden by the category filter */
-.standings tbody {
-  counter-reset: position;
-}
-.standings tbody tr {
-  counter-increment: position;
-}
-.standings .position::before {
-  content: counter(position);
 }

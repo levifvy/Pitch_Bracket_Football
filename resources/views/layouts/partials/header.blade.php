@@ -1,10 +1,13 @@
 @php
 $links = [
-    ['Standings', 'results.index', 'results.*'],
+    ['Results', 'results.index', 'results.*'],
     ['Teams', 'teams.index', 'teams.*'],
+    ['Players', 'players.index', 'players.*'],
     ['Games', 'games.index', 'games.*'],
     ['News', 'news.index', 'news.*'],
     ['Rules', 'rules', 'rules'],
+];
+$more = [
     ['About', 'about', 'about'],
     ['Contact', 'contactUs.index', 'contactUs.*'],
 ];
@@ -17,19 +20,18 @@ $create = [
 ];
 $account = [
     ['Dashboard', 'dashboard'],
-    ['Players', 'players.index'],
     ['Categories', 'categories.index'],
     ['Profile', 'profile.edit'],
 ];
 @endphp
 
-<a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+<a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Skip to content</a>
 
 <header class="sticky top-0 z-40 bg-brand-950 text-white" x-data="{ open: false }" @keydown.escape.window="open = false">
-    <div class="shell flex h-16 items-center gap-6">
+    <div class="shell flex h-16 items-center gap-5">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5">
             <x-application-logo class="h-9 w-auto" />
-            <span class="display text-xl leading-none sm:text-2xl">Manager Football Teams</span>
+            <span class="display text-xl leading-none sm:text-2xl">{{ config('app.name') }}</span>
         </a>
 
         <nav class="hidden flex-1 items-center gap-0.5 xl:flex" aria-label="Main">
@@ -38,13 +40,16 @@ $account = [
             @endforeach
         </nav>
 
-        <div class="hidden items-center gap-2 xl:flex">
+        @include('layouts.partials.search', ['id' => 'search', 'class' => 'w-52 max-xl:hidden'])
+
+        <div class="hidden items-center gap-1 xl:flex">
+            <x-theme-toggle />
             @auth
                 <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
                     <button type="button" class="btn btn-accent" @click="menu = !menu" :aria-expanded="menu">
                         <x-icon name="plus" class="size-4" />Create
                     </button>
-                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-surface py-1 shadow-lg">
                         @foreach ($create as [$label, $route])
                             <a href="{{ route($route) }}" class="menu-item">{{ $label }}</a>
                         @endforeach
@@ -54,7 +59,7 @@ $account = [
                     <button type="button" class="btn btn-ghost" @click="menu = !menu" :aria-expanded="menu">
                         <span class="max-w-32 truncate">{{ Auth::user()->name }}</span><x-icon name="chevron-down" class="size-4" />
                     </button>
-                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-surface py-1 shadow-lg">
                         @foreach ($account as [$label, $route])
                             <a href="{{ route($route) }}" class="menu-item">{{ $label }}</a>
                         @endforeach
@@ -70,7 +75,8 @@ $account = [
             @endauth
         </div>
 
-        <button type="button" class="-mr-2 ml-auto inline-flex size-11 items-center justify-center rounded-lg hover:bg-white/10 xl:hidden" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu" aria-label="Menu">
+        <x-theme-toggle class="ml-auto xl:hidden" />
+        <button type="button" class="-mr-2 -ml-5 inline-flex size-11 items-center justify-center rounded-lg hover:bg-white/10 xl:hidden" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu" aria-label="Menu">
             <x-icon name="menu" class="size-6" x-show="!open" />
             <x-icon name="close" class="size-6" x-show="open" x-cloak />
         </button>
@@ -78,8 +84,9 @@ $account = [
 
     <div id="mobile-menu" x-show="open" x-cloak class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 xl:hidden">
         <div class="shell py-4">
+            @include('layouts.partials.search', ['id' => 'search-mobile', 'class' => 'mb-4'])
             <nav class="grid grid-cols-2 gap-1" aria-label="Mobile">
-                @foreach ($links as [$label, $route, $pattern])
+                @foreach ([...$links, ...$more] as [$label, $route, $pattern])
                     <a href="{{ route($route) }}" class="nav-item py-3" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
                 @endforeach
             </nav>

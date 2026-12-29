@@ -15,10 +15,10 @@ class ContactUsController extends Controller
     public function store(Request $request){
         
         $request->validate([
-            'name' => 'required',
-            'email' => 'required|email',
-            'subject' => 'required',
-            'message' => 'required',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:5000',
         ]);
     $email = new ContactUsMailable($request->all());
     Mail::to('levifv.barcelona@gmail.com')->send($email);

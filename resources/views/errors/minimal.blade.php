@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') · Manager Football Teams</title>
+    <title>@yield('title') · {{ config('app.name') }}</title>
     {{-- Inline styles: this page must work even if the compiled assets are missing --}}
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #190a2f; color: #fff; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; }

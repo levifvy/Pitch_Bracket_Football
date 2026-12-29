@@ -9,8 +9,13 @@
         @endauth
     </x-page-header>
 
+    <x-filters :clear="request()->hasAny(['q', 'category']) ? route('teams.index') : null">
+        <x-filter-select name="category" label="Category" all="All categories" :options="$categories->pluck('name', 'id')" />
+        <x-filter-search label="Team" />
+    </x-filters>
+
     @if ($teams->isEmpty())
-        <x-empty-state title="No teams yet">Teams will show up here once they are registered.</x-empty-state>
+        <x-empty-state title="No teams to show">Register a team or change the filters.</x-empty-state>
     @else
         @include('teams.partials.grid')
         <div class="mt-8">{{ $teams->links() }}</div>

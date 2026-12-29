@@ -7,22 +7,24 @@
 
     <div class="grid gap-8 lg:grid-cols-2">
         <section class="card p-6 sm:p-8">
-            <h2 class="display text-2xl text-brand-950">Points</h2>
+            <h2 class="display text-2xl text-heading">Points</h2>
             <div class="mt-3">@include('results.partials.points')</div>
         </section>
         <section class="space-y-6">
             <div class="card p-6 sm:p-8">
-                <h2 class="display text-2xl text-brand-950">Matches</h2>
+                <h2 class="display text-2xl text-heading">Matches</h2>
                 <ul class="mt-4 list-disc space-y-3 pl-5 text-gray-700 marker:text-pitch-600">
                     <li>Teams can only play against teams in the same category.</li>
                     <li>The winner gets 10 points and the loser loses 10 points.</li>
-                    <li>If the match is a draw, nobody gets points.</li>
+                    <li>If the match is a draw, nobody gets points for the outcome.</li>
+                    <li>Goals, fouls and cards count in every match, whatever the outcome.</li>
+                    <li>Teams with the same score are ordered by goals.</li>
                     <li>Any other kind of foul is treated like a yellow card.</li>
                 </ul>
             </div>
             <div class="rounded-xl bg-brand-950 p-6 text-white sm:p-8">
                 <h2 class="display text-2xl">Ranking</h2>
-                <p class="mt-2 text-brand-100">Every team is ranked by its score. You can filter the table by category.</p>
+                <p class="mt-2 text-brand-100">Every team is ranked by its score. There is also a table for each category.</p>
                 <a href="{{ route('results.index') }}" class="btn btn-accent mt-5">See the standings</a>
             </div>
         </section>

@@ -8,6 +8,9 @@
     </div>
     <dl class="card grid grid-cols-2 sm:grid-cols-3">
         <x-stat label="Goals" :value="$result->goals" />
+        @if ($result->goals_against !== null)
+            <x-stat label="Goals against" :value="$result->goals_against" />
+        @endif
         <x-stat label="Fouls committed" :value="$result->fouls_commited" />
         <x-stat label="Fouls received" :value="$result->fouls_received" />
         <x-stat label="Yellow cards" :value="$result->yellow_cards" booking="yellow" />
