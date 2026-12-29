@@ -54,6 +54,23 @@ class PermissionTest extends TestCase
         $this->get(route('players.show', $this->player))->assertDontSee('12345678Z');
     }
 
+    public function test_any_user_can_create_games_in_categories_without_organiser(): void
+    {
+        $category = Category::factory()->create(['name' => 'Libre', 'user_id' => null]);
+        [$home, $away] = Team::factory(2)->create(['category_id' => $category->id, 'user_id' => null]);
+        $data = ['category_id' => $category->id, 'team1_id' => $home->id, 'team2_id' => $away->id, 'game_date' => now()->addDay()->format('Y-m-d\TH:i')];
+
+        $this->post(route('games.store'), $data)->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create());
+        $this->get(route('games.create'))->assertOk()->assertSee('Libre')->assertSee($home->name)->assertDontSee('Senior');
+        $this->post(route('games.store'), $data)->assertSessionHasNoErrors();
+
+        $game = Game::where('category_id', $category->id)->sole();
+        $this->get(route('games.show', $game))->assertOk();
+        $this->delete(route('games.destroy', $game))->assertForbidden();
+    }
+
     public function test_administrators_manage_everything(): void
     {
         $admin = User::factory()->create();

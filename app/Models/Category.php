@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasOwner;
 use App\Models\Concerns\Searchable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,12 @@ class Category extends Model
     protected static function booted(): void
     {
         static::deleting(fn (Category $category) => $category->teams()->get()->each->delete());
+    }
+
+    /** Where the user can create games: the categories they organise and those without an organiser */
+    public function scopeOpenTo(Builder $query, User $user): void
+    {
+        $query->when(! $user->is_admin, fn ($query) => $query->where(fn ($query) => $query->where('user_id', $user->id)->orWhereNull('user_id')));
     }
 
     public function teams(): HasMany
