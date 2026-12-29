@@ -1,84 +1,32 @@
 @extends('layouts.plantilla')
 
-@section('title','Sites')
+@section('title', 'Explore')
 
 @section('content')
-<div class="bg-image flex flex-col min-h-[calc(100vh-8rem)]">
-  <!-- Contenido principal -->
-  <section class="grow grid justify-center items-center bg-transparent from-green-300 to-purple-300 body-font text-gray-600">
-    <div class="grid grid-cols-3 gap-2 px-4">
-      <div class="w-full p-4">
-        <a href="{{route('teams.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football1.jpg')}}" alt="Football" loading="lazy" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">Find your team</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>Teams</strong></h2>
-          <p class="mt-0 text-xs">By categories</p>
-        </div>
-      </div>
-      <div class="w-full p-4">
-        <a href="{{route('games.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football2.jpg')}}" alt="Football" loading="lazy" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">Get the best</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>Matches</strong></h2>
-          <p class="mt-0 text-xs">The best schedule</p>
-        </div>
-      </div>
-      <div class="w-full p-4">
-        <a href="{{route('results.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football3.jpg')}}" alt="Football" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">Always available</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>Results</strong></h2>
-          <p class="mt-0 text-xs">All you need</p>
-        </div>
-      </div>
-    </div>
-    <div class="grid grid-cols-3 gap-2 px-4">
-      <div class="w-full p-4">
-        <a href="{{route('about')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/aboutUs.jpg')}}" alt="Football" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">Know us</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>About Us</strong></h2>
-          <p class="mt-0 text-xs">Our staff</p>
-        </div>              
-      </div>
-      <div class="w-full p-4">
-        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/contactUs.jpg')}}" alt="Football" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">We call you</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>Contact Us</strong></h2>
-          <p class="mt-0 text-xs">Send us your phone</p>
-        </div>
-      </div>
-      <div class="w-full p-4">
-        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
-          <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/joinUs.jpg')}}" alt="Football" />
-        </a>
-        <div class="mt-2 text-center">
-          <h3 class="title-font mb-1 text-xs tracking-widest text-gray-500">You want to play</h3>
-          <h2 class="title-font text-lg font-medium text-gray-900"><strong>Join a team</strong></h2>
-          <p class="mt-0 text-xs">If you don't have one</p>
-        </div>
-      </div>
-    </div>
-  </section>
-</div>
+    <x-page-header title="Explore" description="Everything you can do in Manager Football Teams." />
 
-<style>
-  .bg-image {
-    background-image: url({{asset('/img/cesped3.jpg')}});
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-position: center;
-  }
-</style>
+    @php
+    $cards = [
+        ['Teams', 'Find your team by category', 'teams.index', 'cancha6.jpg'],
+        ['Matches', 'Check the schedule and play', 'games.index', 'cancha5.jpg'],
+        ['Results', 'Standings and scores, always available', 'results.index', 'champions.jpg'],
+        ['About us', 'Who we are', 'about', 'aboutUs.jpg'],
+        ['Contact us', 'Send us your message', 'contactUs.index', 'contactUs.jpg'],
+        ['Join a team', 'Write to us if you don\'t have one yet', 'contactUs.index', 'celebration.jpg'],
+    ];
+    @endphp
+
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach ($cards as [$title, $text, $route, $image])
+            <li>
+                <a href="{{ route($route) }}" class="card group block h-full overflow-hidden transition-shadow hover:shadow-md">
+                    <img src="{{ asset("img/$image") }}" alt="" class="aspect-video w-full object-cover" loading="lazy">
+                    <div class="p-5">
+                        <h2 class="display text-2xl text-brand-950 group-hover:text-brand-600">{{ $title }}</h2>
+                        <p class="mt-1 text-gray-600">{{ $text }}</p>
+                    </div>
+                </a>
+            </li>
+        @endforeach
+    </ul>
 @endsection

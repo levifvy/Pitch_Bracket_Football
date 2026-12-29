@@ -19,7 +19,7 @@ class ResultController extends Controller
      */
     public function index()
     {
-        $teams = Team::orderBy('score', 'desc')->get();
+        $teams = Team::with('category')->orderBy('score', 'desc')->get();
     
         return view('results.index', compact('teams'));
     }
@@ -66,9 +66,7 @@ class ResultController extends Controller
      */
     public function show(Result $result)
     {
-        $categories = Category::all();
-        $teams = Team::all();
-        return view('results.show', compact('result', 'teams', 'categories'));
+        return view('results.show', compact('result'));
     }
 
     /**

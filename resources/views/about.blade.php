@@ -1,23 +1,21 @@
 @extends('layouts.plantilla')
 
-@section('title','about')
+@section('title', 'About')
 
 @section('content')
-    
-<div class="py-16 bg-white">  
-    <div class="container m-auto px-6 text-gray-600 md:px-12 xl:px-6">
-        <div class="space-y-6 md:space-y-0 md:flex md:gap-6 lg:items-center lg:gap-12">
-          <div class="md:5/12 lg:w-10/12">
-            <img src="{{ asset('img/aboutUs.jpg') }}" alt="About Us" loading="lazy" width="" height="">
-          </div>
-          <div class="md:7/12 lg:w-6/12">
-            <h2 class="text-2xl text-gray-900 font-bold md:text-4xl">Our work in the management of teams in your own league</h2>
-            <p class="mt-6 text-gray-600">Sports management just got easier with the innovative app from our company. Our platform empowers individuals, schools, and businesses of any size, in any location, to easily manage their soccer matches, delivering an exceptional user experience.</p>
-            <p class="mt-4 text-gray-600">Say goodbye to the hassle of managing a soccer game, our app simplifies the process, from scheduling and communicating with team members to tracking scores and performance. With our technology, you can focus on what really matters, enjoying the game and creating unforgettable memories with your team.</p>
-            <p class="sangria mt-4 text-gray-600 text-justify">We have long experience to trait manage teams in different countries and cities, we were helped hundreds of people to made their events, and we know the most important for you is care your time!!!</p>
-          </div>
+    <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+            <h1 class="display text-4xl text-brand-950 sm:text-5xl">Managing teams in your own league</h1>
+            <div class="mt-6 max-w-prose space-y-4 text-gray-700">
+                <p>Our platform helps individuals, schools and businesses of any size manage their football matches, wherever they play.</p>
+                <p>It simplifies the whole process, from scheduling games and organising teams to tracking scores and performance, so you can focus on what really matters: enjoying the game with your team.</p>
+                <p>We have long experience managing teams in different countries and cities, and we have helped hundreds of people run their events. We know that your time matters most.</p>
+            </div>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a href="{{ route('contactUs.index') }}" class="btn btn-primary">Contact us</a>
+                <a href="{{ route('teams.index') }}" class="btn btn-secondary">Browse teams</a>
+            </div>
         </div>
+        <img src="{{ asset('img/aboutUs.jpg') }}" alt="The team behind Manager Football Teams" class="aspect-4/3 w-full rounded-xl object-cover" loading="lazy">
     </div>
-  </div>
 @endsection
-

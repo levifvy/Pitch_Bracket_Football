@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Team;
 
 class HomeController extends Controller
 {
     public function __invoke(){
-     return view('home');
+        $topTeams = Team::with('category')->orderByDesc('score')->take(5)->get();
+
+        return view('home', compact('topTeams'));
     }
 }

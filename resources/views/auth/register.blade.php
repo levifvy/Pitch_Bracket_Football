@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout title="Create your account">
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -39,14 +39,10 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
+        <div class="mt-6">
+            <x-primary-button class="w-full">{{ __('Register') }}</x-primary-button>
         </div>
     </form>
+
+    <p class="mt-6 text-center text-sm text-gray-600">Already registered? <a href="{{ route('login') }}" class="link">Log in</a></p>
 </x-guest-layout>

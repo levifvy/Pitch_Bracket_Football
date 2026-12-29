@@ -1,137 +1,107 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Navbar with Dropdown Menu</title>
-    @vite('resources/css/app.css') <!-- Incluye tu Tailwind CSS -->
-</head>
-<body class="bg-gray-100">
+@php
+$links = [
+    ['Standings', 'results.index', 'results.*'],
+    ['Teams', 'teams.index', 'teams.*'],
+    ['Games', 'games.index', 'games.*'],
+    ['News', 'news.index', 'news.*'],
+    ['Rules', 'rules', 'rules'],
+    ['About', 'about', 'about'],
+    ['Contact', 'contactUs.index', 'contactUs.*'],
+];
+$create = [
+    ['New game', 'games.create'],
+    ['New result', 'results.create'],
+    ['New team', 'teams.create'],
+    ['New player', 'players.create'],
+    ['New category', 'categories.create'],
+];
+$account = [
+    ['Dashboard', 'dashboard'],
+    ['Players', 'players.index'],
+    ['Categories', 'categories.index'],
+    ['Profile', 'profile.edit'],
+];
+@endphp
 
-    <!-- Navbar -->
-    <header>
-        <nav class="flex flex-col lg:flex-row items-center justify-between bg-purple-950 p-4 w-full">
-            <div class="flex items-center shrink-0 text-white mr-6">
-                <a href="{{ route('sites') }}">
-                    <div class="flex items-center">
-                        <img class="bg-transparent" src="{{ asset('/img/vs1.jpg') }}" alt="image" loading="lazy" width="50" height="50">
-                        <span class="ml-4 font-semibold text-2xl tracking-tight">Manager Football Teams</span>
-                    </div>
-                </a>
-            </div>
+<a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
 
-            <!-- Navigation Links -->
-            <div class="w-full lg:flex lg:items-center lg:w-auto ml-2">
-                <div class="text-xl lg:grow flex flex-col lg:flex-row justify-center lg:justify-start">
-                    <a href="{{route('home')}}"            class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('home') ? 'active':''}}">Home</a>
-                    <a href="{{ route('news.index') }}" class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{ request()->routeIs('news.index') ? 'active' : '' }}">News</a>
-                    <a href="{{route('rules')}}"           class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('rules') ? 'active':''}}">Rules</a>
-                    <a href="{{route('categories.index')}}"     class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('categories.index*') ? 'active':''}}">Teams</a>
-                    <a href="{{route('games.index')}}"        class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('games.index*') ? 'active':''}}">Games</a>
-                    <a href="{{route('results.index')}}"     class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('resultsMenu') ? 'active':''}}">Results</a>
-                    <a href="{{route('about')}}"           class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('about') ? 'active':''}}">About</a>
-                    <a href="{{route('contactUs.index')}}" class="block mt-4 lg:inline-block lg:mt-0 text-teal-200 hover:text-white mr-4 {{request()->routeIs('contactUs.index')? 'active':''}}">Contact</a>
-                </div>
-            </div>
+<header class="sticky top-0 z-40 bg-brand-950 text-white" x-data="{ open: false }" @keydown.escape.window="open = false">
+    <div class="shell flex h-16 items-center gap-6">
+        <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5">
+            <x-application-logo class="h-9 w-auto" />
+            <span class="display text-xl leading-none sm:text-2xl">Manager Football Teams</span>
+        </a>
 
-        <!-- Dropdown Menu -->
-        <div class="relative">
-            <!-- Botón de menú -->
-            <button 
-                id="dropdownToggle" 
-                class="bg-gray-200 px-4 py-2 rounded-sm focus:outline-hidden hover:bg-purple-500 hover:text-white transition duration-300"
-            >
-                Menu
-            </button>
+        <nav class="hidden flex-1 items-center gap-0.5 xl:flex" aria-label="Main">
+            @foreach ($links as [$label, $route, $pattern])
+                <a href="{{ route($route) }}" class="nav-item" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
 
-            <!-- Menú desplegable -->
-            <div 
-                id="dropdownMenu" 
-                class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-300 shadow-lg rounded-lg z-50"
-            >
-                <a href="/login" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-badge mr-2"></i> Login
-                </a>
-                <a href="/register" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-profile-circle mr-2"></i> Register
-                </a>
-                <hr>
-                <a href="{{ route('categories.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> New Category
-                </a>
-                <a href="{{ route('games.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> New Game
-                </a>
-                <a href="{{ route('teams.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> New Team
-                </a>
-                <a href="{{ route('players.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> New Player
-                </a>
-                <a href="{{ route('results.create') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> New Result
-                </a>
-                <a href="{{ route('teams.index') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> Teams
-                </a>
-                <a href="{{ route('players.index') }}" class="block px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                    <i class="ki-outline ki-coffee mr-2"></i> Players
-                </a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700 flex items-center">
-                        <i class="ki-outline ki-coffee mr-2"></i> Log Out
+        <div class="hidden items-center gap-2 xl:flex">
+            @auth
+                <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
+                    <button type="button" class="btn btn-accent" @click="menu = !menu" :aria-expanded="menu">
+                        <x-icon name="plus" class="size-4" />Create
                     </button>
-                </form>
-            </div>
+                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                        @foreach ($create as [$label, $route])
+                            <a href="{{ route($route) }}" class="menu-item">{{ $label }}</a>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
+                    <button type="button" class="btn btn-ghost" @click="menu = !menu" :aria-expanded="menu">
+                        <span class="max-w-32 truncate">{{ Auth::user()->name }}</span><x-icon name="chevron-down" class="size-4" />
+                    </button>
+                    <div x-show="menu" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                        @foreach ($account as [$label, $route])
+                            <a href="{{ route($route) }}" class="menu-item">{{ $label }}</a>
+                        @endforeach
+                        <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-gray-100 pt-1">
+                            @csrf
+                            <button type="submit" class="menu-item">Log out</button>
+                        </form>
+                    </div>
+                </div>
+            @else
+                <a href="{{ route('login') }}" class="btn btn-ghost">Log in</a>
+                <a href="{{ route('register') }}" class="btn btn-accent">Register</a>
+            @endauth
         </div>
 
-        </nav>
-    </header>
-
-    <!-- Tooltip -->
-    <div class="tooltip hidden rounded-xl shadow-md p-3 bg-gray-700 text-white text-xs" id="tooltip_1">
-        Hey, a delightful tooltip is here!
-    </div>
-    <div class="tooltip hidden rounded-xl shadow-md p-3 bg-gray-700 text-white text-xs" id="tooltip_2">
-        Hey, this is a finely polished tooltip example.
+        <button type="button" class="-mr-2 ml-auto inline-flex size-11 items-center justify-center rounded-lg hover:bg-white/10 xl:hidden" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu" aria-label="Menu">
+            <x-icon name="menu" class="size-6" x-show="!open" />
+            <x-icon name="close" class="size-6" x-show="open" x-cloak />
+        </button>
     </div>
 
-    <!-- Scripts -->
-    <script>
-        // Dropdown functionality
-        const dropdownToggle = document.getElementById('dropdownToggle');
-        const dropdownMenu = document.getElementById('dropdownMenu');
-
-        dropdownToggle.addEventListener('click', () => {
-            dropdownMenu.classList.toggle('hidden');
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', (event) => {
-            if (!dropdownToggle.contains(event.target) && !dropdownMenu.contains(event.target)) {
-                dropdownMenu.classList.add('hidden');
-            }
-        });
-
-        // Tooltips (for demonstration purposes)
-        const tooltip1 = document.getElementById('tooltip_1');
-        const tooltip2 = document.getElementById('tooltip_2');
-
-        // Example tooltip hover
-        document.querySelectorAll('[data-tooltip]').forEach((element) => {
-            const tooltipId = element.getAttribute('data-tooltip');
-            const tooltip = document.querySelector(tooltipId);
-
-            element.addEventListener('mouseenter', () => {
-                tooltip.classList.remove('hidden');
-            });
-
-            element.addEventListener('mouseleave', () => {
-                tooltip.classList.add('hidden');
-            });
-        });
-    </script>
-</body>
-</html>
+    <div id="mobile-menu" x-show="open" x-cloak class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 xl:hidden">
+        <div class="shell py-4">
+            <nav class="grid grid-cols-2 gap-1" aria-label="Mobile">
+                @foreach ($links as [$label, $route, $pattern])
+                    <a href="{{ route($route) }}" class="nav-item py-3" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+            <div class="mt-4 border-t border-white/10 pt-4">
+                @auth
+                    <p class="px-3 pb-2 text-sm text-brand-200">{{ Auth::user()->name }}</p>
+                    <div class="grid grid-cols-2 gap-1">
+                        @foreach ([...$account, ...$create] as [$label, $route])
+                            <a href="{{ route($route) }}" class="nav-item py-3">{{ $label }}</a>
+                        @endforeach
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                        @csrf
+                        <button type="submit" class="btn w-full border-white/25 text-white hover:bg-white/10">Log out</button>
+                    </form>
+                @else
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="{{ route('login') }}" class="btn border-white/25 text-white hover:bg-white/10">Log in</a>
+                        <a href="{{ route('register') }}" class="btn btn-accent">Register</a>
+                    </div>
+                @endauth
+            </div>
+        </div>
+    </div>
+</header>

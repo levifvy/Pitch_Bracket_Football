@@ -5,3 +5,33 @@ import Alpine from 'alpinejs';
 window.Alpine = Alpine;
 
 Alpine.start();
+
+// Forms with data-confirm ask for confirmation in the shared dialog before being sent
+const dialog = document.getElementById('confirm-dialog');
+let pendingForm = null;
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (!dialog || !form.dataset.confirm || form === dialog.querySelector('form')) {
+        return;
+    }
+
+    event.preventDefault();
+    pendingForm = form;
+    dialog.querySelector('[data-confirm-message]').textContent = form.dataset.confirm;
+    const accept = dialog.querySelector('[data-confirm-accept]');
+    accept.textContent = form.dataset.confirmLabel ?? 'Delete';
+    accept.classList.toggle('btn-danger', !form.dataset.confirmLabel);
+    accept.classList.toggle('btn-primary', !!form.dataset.confirmLabel);
+    dialog.returnValue = '';
+    dialog.showModal();
+});
+
+dialog?.addEventListener('close', () => {
+    if (dialog.returnValue === 'accept') {
+        // submit() skips the submit event, so it doesn't ask again
+        pendingForm?.submit();
+    }
+    pendingForm = null;
+});

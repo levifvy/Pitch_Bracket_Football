@@ -1,86 +1,16 @@
 @extends('layouts.plantilla')
 
-@section('template_title')
-    {{ __('Create') }} Result
-@endsection
+@section('title', 'New result')
 
 @section('content')
-    <div class="d-flex justify-content-center align-items-center" style="height: 100vh;">
-        <div class="card">
-            <div class="card-header">
-                <h1 class="card-title">Create Result</h1>
+    <div class="mx-auto max-w-2xl">
+        <x-page-header title="New result" :back="route('results.index')" back-label="Standings" />
+        <form action="{{ route('results.store') }}" method="POST" class="card space-y-5 p-6 sm:p-8">
+            @include('results.partials.form', ['result' => null])
+            <div class="flex justify-end gap-2 pt-2">
+                <a href="{{ route('results.index') }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create result</button>
             </div>
-            <div class="card-body bg-green-400">
-                <form action="{{ route('results.store') }}" method="POST">
-                    @csrf
-                    @if ($errors->any())
-                        <ul class="p-6 bg-white text-red-600">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
-                    <div class="flex row-auto d-flex justify-center">
-                        <div class="form-group w-5/12">
-                            <div class="p-6 border-b">
-                                <div class="bg-blue-500 border p-6">
-                                    <div class="">
-                                        <label for="category_id">Category:</label>
-                                        <select name="category_id" id="category_id" class="form-control">
-                                            <option value="" disabled selected>Choose a category</option>
-                                            @foreach ($categories as $category)
-                                                <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>{{ $category->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-
-                                    <div class="">
-                                        <label for="team_id">Team:</label>
-                                        <select name="team_id" id="team_id" class="form-control">
-                                            <option value="" disabled selected>Choose a Team</option>
-                                            @foreach ($teams as $team)
-                                                <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->name }} -> {{ $team->category->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-
-                                    <div class="">
-                                        <label for="goals">Goals:</label>
-                                        <input type="number" name="goals" id="goals" class="form-control" value="{{ old('goals', 0) }}" min="0">
-                                    </div>
-                
-                                    <div class="">
-                                        <label for="fouls_commited">Fouls Committed:</label>
-                                        <input type="number" name="fouls_commited" id="fouls_commited" class="form-control" value="{{ old('fouls_commited', 0) }}" min="0">
-                                    </div>
-                
-                                    <div class="">
-                                        <label for="fouls_received">Fouls Received:</label>
-                                        <input type="number" name="fouls_received" id="fouls_received" class="form-control" value="{{ old('fouls_received', 0) }}" min="0">
-                                    </div>
-                
-                                    <div class="">
-                                        <label for="red_cards">Red Cards:</label>
-                                        <input type="number" name="red_cards" id="red_cards" class="form-control" value="{{ old('red_cards', 0) }}" min="0">
-                                    </div>
-                
-                                    <div class="">
-                                        <label for="yellow_cards">Yellow Cards:</label>
-                                        <input type="number" name="yellow_cards" id="yellow_cards" class="form-control" value="{{ old('yellow_cards', 0) }}" min="0">
-                                    </div>
-                
-                                    
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                        <div class="form-group d-flex justify-content-between">
-                            <button id="submitBtn" class="btn btn-primary" name="submitBtn" value="create">Create</button>
-                            <a href="{{ route('results.index') }}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
+        </form>
     </div>
 @endsection

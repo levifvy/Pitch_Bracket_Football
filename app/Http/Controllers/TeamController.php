@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 class TeamController extends Controller
 {
     public function index(){
-        $teams = Team::orderBy('id', 'desc')->paginate(50);
+        $teams = Team::with('category')->orderBy('id', 'desc')->paginate(50);
         return view('teams.index', compact('teams'));
     }
 

@@ -19,7 +19,7 @@ class GameController extends Controller
      */
     public function index()
     {
-        $games = Game::all();
+        $games = Game::with(['team1', 'team2', 'category'])->orderBy('game_date', 'desc')->get();
         return view('games.index', compact('games'));
     }
 

@@ -1,78 +1,32 @@
-<footer class="mt-auto bg-linear-to-r from-green-300 to-purple-500 py-4">
-
-    <div class="container mx-auto flex justify-between px-4 sm:flex-col md:flex-row lg:flex-row xl:flex-row">
-        <div class="sm:w-full md:w-1/3 lg:w-1/3 xl:w-1/3">
-            <h3 class="text-xl font-bold text-white">Contact Us</h3>
-            <a href="{{ route('contactUs.index') }}">
-                <p class="text-gray-200 hover:text-blue-400">Leave us your message</p>
+<footer class="mt-auto bg-brand-950 text-brand-200">
+    <div class="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+        <div>
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-white">
+                <x-application-logo class="h-9 w-auto" />
+                <span class="display text-2xl">Manager Football Teams</span>
             </a>
-            <a href="https://www.google.com/maps/place/Instituto+p%C3%BAblico+Puig+Castellar/@41.4555209,2.2020516,18.9z/data=!4m6!3m5!1s0x12a4bcf3c7a3aa23:0x9711d34b7cfe4e4f!8m2!3d41.4554767!4d2.2015741!16s%2Fg%2F1q5ccd875?authuser=0&entry=ttu&g_ep=EgoyMDI1MDMxMS4wIKXMDSoASAFQAw%3D%3D" target="_blank">
-                <p class="text-gray-200 hover:text-red-400">Address: Instituto público Puig Castellar, Santa Coloma de Gramenet, Barcelona</p>
-            </a>
+            <p class="mt-4 max-w-sm text-sm">Instituto público Puig Castellar<br>Santa Coloma de Gramenet, Barcelona</p>
+            <a href="https://www.google.com/maps/search/?api=1&query=41.4554767,2.2015741" target="_blank" rel="noopener" class="mt-2 inline-block text-sm text-white underline decoration-brand-500 underline-offset-4 hover:decoration-white">Open in Google Maps</a>
         </div>
-
-        <div class="sm:w-full md:w-1/3 lg:w-1/3 xl:w-1/3">
-            <h3 class="text-xl font-bold text-white">Follow Us</h3>
-            <ul class="flex">
-                <li><a href="#" class="text-gray-200 hover:text-white">Facebook</a></li>
-                <li class="ml-4"><a href="#" class="text-gray-200 hover:text-white">Twitter</a></li>
-                <li class="ml-4"><a href="#" class="text-gray-200 hover:text-white">Instagram</a></li>
+        <nav aria-label="Competition">
+            <h2 class="text-sm font-semibold text-white">Competition</h2>
+            <ul class="mt-3 space-y-2 text-sm">
+                <li><a href="{{ route('results.index') }}" class="hover:text-white">Standings</a></li>
+                <li><a href="{{ route('results.list') }}" class="hover:text-white">All results</a></li>
+                <li><a href="{{ route('teams.index') }}" class="hover:text-white">Teams</a></li>
+                <li><a href="{{ route('rules') }}" class="hover:text-white">Rules</a></li>
             </ul>
-        </div>
-
-        <div class="sm:w-full md:w-1/3 lg:w-1/3 xl:w-1/3">
-            <h3 class="text-xl font-bold text-white">Newsletter</h3>
-            <form class="mt-4">
-                <div class="flex items-center">
-                    <input type="email" placeholder="Enter your email" class="rounded-l-lg py-2 px-4 bg-gray-200 text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-purple-600 focus:bg-white">
-                    <button class="rounded-r-lg bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 focus:outline-hidden focus:ring-2 focus:ring-purple-600">Subscribe</button>
-                </div>
-            </form>
-        </div>
+        </nav>
+        <nav aria-label="Site">
+            <h2 class="text-sm font-semibold text-white">Site</h2>
+            <ul class="mt-3 space-y-2 text-sm">
+                <li><a href="{{ route('sites') }}" class="hover:text-white">Explore</a></li>
+                <li><a href="{{ route('about') }}" class="hover:text-white">About us</a></li>
+                <li><a href="{{ route('contactUs.index') }}" class="hover:text-white">Contact</a></li>
+            </ul>
+        </nav>
     </div>
-
-    {{-- Contenedor del mapa --}}
-    <div class="mt-6">
-        <h3 class="text-center text-xl font-bold text-white mb-2">Find our Officce Here</h3>
-        <div id="school-map" class="h-64 w-full"></div>
+    <div class="border-t border-white/10">
+        <p class="shell py-5 text-sm">© {{ date('Y') }} Manager Football Teams. All rights reserved.</p>
     </div>
 </footer>
-
-<div class="bg-gray-800 text-white text-center py-4">
-    {{ __('© 2025 Your Company. All rights reserved.') }}
-</div>
-
-{{-- Leaflet CSS --}}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
-{{-- Leaflet JS --}}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // Verificar si el contenedor del mapa existe antes de inicializarlo
-        const mapContainer = document.getElementById("school-map");
-        if (!mapContainer) return;
-
-        // Coordenadas del Instituto público Puig Castellar
-        const lat = 41.4554767;
-        const lng = 2.2015741;
-
-        // Inicializar mapa Leaflet
-        const map = L.map("school-map").setView([lat, lng], 18);
-
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map);
-
-        // Añadir marcador del instituto
-        L.marker([lat, lng])
-            .addTo(map)
-            .bindPopup(`
-                <strong>Instituto público Puig Castellar</strong><br>
-                <em>Santa Coloma de Gramenet, Barcelona</em>
-                <img src="/images/school-marker.jpg" style="width: 100px; margin-top: 5px;">
-            `)
-            .openPopup();
-    });
-</script>

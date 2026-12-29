@@ -15,7 +15,7 @@ class PlayerController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function index(){
-        $players = Player::all();
+        $players = Player::with('team.category')->get();
         $categories = DB::table('categories')->get();
         $teams = DB::table('teams')->get();
         return view('players.index', compact('players','categories','teams'));
@@ -28,10 +28,7 @@ class PlayerController extends Controller
      */
     public function create()
     {
-        $teams = DB::table('teams')
-            ->join('categories', 'teams.category_id', '=', 'categories.id')
-            ->select('teams.*', 'categories.name as category_name')
-            ->get();
+        $teams = Team::with('category')->orderBy('name')->get();
 
         return view('players.create', compact('teams'));
     }
@@ -77,7 +74,7 @@ class PlayerController extends Controller
      */
     public function edit(Player $player)
     {
-        $teams = Team::all();
+        $teams = Team::with('category')->orderBy('name')->get();
         return view('players.edit', compact('player', 'teams'));
     }
 
