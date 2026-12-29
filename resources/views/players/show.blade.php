@@ -50,6 +50,9 @@
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold">{{ $stat->game->team1->name }} <span class="whitespace-nowrap"><x-game-score :game="$stat->game" /></span> {{ $stat->game->team2->name }}</span>
                                 <span class="block text-sm text-gray-600">{{ $stat->game->game_date->format('j M Y') }}, with {{ $stat->team->name }}</span>
+                                @if ($log = $events->get($stat->game_id))
+                                    <span class="mt-1 block text-sm text-gray-600">{{ $log->map(fn ($event) => $event->label() . ' ' . $stat->game->minuteOf($event) . "' (" . $event->happened_at->format('H:i') . ')')->implode(', ') }}</span>
+                                @endif
                             </span>
                             <span class="text-right text-sm whitespace-nowrap text-gray-600 tabular-nums"><span class="display block text-lg text-heading">{{ $stat->merit() }} merit</span>{{ $stat->goals }} {{ Str::plural('goal', $stat->goals) }}@if ($stat->rating), rated {{ $stat->rating }}@endif<span class="block"><x-cards :yellow="$stat->yellow_cards" :red="$stat->red_cards" /></span></span>
                         </a>

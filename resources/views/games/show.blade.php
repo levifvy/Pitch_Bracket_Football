@@ -5,6 +5,9 @@
 @php
 $editable = Gate::allows('save-result', $game);
 $sides = ['home' => $game->team1, 'away' => $game->team2];
+// Until the result is saved, the figures are those of the match log
+$saved = fn ($player) => $game->isPlayed() ? $stats->get($player->id)?->toArray() : ($tally['players'][$player->id] ?? null);
+$goals = collect([$game->team1_id, $game->team2_id])->mapWithKeys(fn ($id) => [$id => $game->isPlayed() ? $game->goalsOf($id) : $tally['teams'][$id]['goals']]);
 $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' => 'Yellow cards', 'red_cards' => 'Red cards'];
 @endphp
 
@@ -34,50 +37,64 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
     @elseif (! $game->hasStarted())
         <div class="card mb-6 p-5" role="note">
             <p class="font-semibold">This game is scheduled for {{ $game->game_date->format('D j M Y, H:i') }}</p>
-            <p class="mt-1 text-sm text-gray-600">If you save its result now, the date of the game will change to the current one.</p>
+            <p class="mt-1 text-sm text-gray-600">If you start it or save its result now, its date will change to the current one.</p>
         </div>
     @endif
 
-    <form method="POST" action="{{ route('games.result.update', $game) }}" data-confirm="{{ $game->isPlayed() ? 'This will replace the result saved before.' : 'The standings will be updated with this match.' }}" data-confirm-label="Save result"
-          x-data="{
-              goals1: @js(old('home.goals', $game->goalsOf($game->team1_id))),
-              goals2: @js(old('away.goals', $game->goalsOf($game->team2_id))),
-              seconds: 0,
-              timer: null,
-              toggle() {
-                  this.timer = this.timer ? clearInterval(this.timer) : setInterval(() => this.seconds++, 1000);
-              },
-              reset() {
-                  this.timer = clearInterval(this.timer);
-                  this.seconds = 0;
-              },
+    <div x-data="{
+              goals1: @js(old('home.goals', $goals[$game->team1_id])),
+              goals2: @js(old('away.goals', $goals[$game->team2_id])),
+              seconds: @js($game->started_at ? $game->secondsAt(now()) : 0),
               get clock() {
                   return [Math.floor(this.seconds / 3600), Math.floor(this.seconds / 60) % 60, this.seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
               },
+              init() {
+                  if (@js($game->isLive() && ! $game->isPaused())) {
+                      const from = Date.now() - this.seconds * 1000;
+                      setInterval(() => this.seconds = Math.floor((Date.now() - from) / 1000), 1000);
+                  }
+              },
           }">
-        @csrf
-        @method('PUT')
-
         <section class="hero-panel px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="Scoreboard">
             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center sm:gap-8">
                 <div class="min-w-0">
                     <x-crest :team="$game->team1" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team1->name }}</h2>
                 </div>
-                <p class="display text-6xl whitespace-nowrap tabular-nums sm:text-8xl"><span @if ($editable) x-text="goals1 || 0" @endif>{{ $game->isPlayed() ? $game->goalsOf($game->team1_id) : 0 }}</span><span class="mx-2 text-brand-300 sm:mx-4">:</span><span @if ($editable) x-text="goals2 || 0" @endif>{{ $game->isPlayed() ? $game->goalsOf($game->team2_id) : 0 }}</span></p>
+                <p class="display text-6xl whitespace-nowrap tabular-nums sm:text-8xl"><span @if ($editable) x-text="goals1 || 0" @endif>{{ $goals[$game->team1_id] }}</span><span class="mx-2 text-brand-300 sm:mx-4">:</span><span @if ($editable) x-text="goals2 || 0" @endif>{{ $goals[$game->team2_id] }}</span></p>
                 <div class="min-w-0">
                     <x-crest :team="$game->team2" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team2->name }}</h2>
                 </div>
             </div>
-            @if ($editable && ! $game->isPlayed())
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-6">
-                <span class="display w-32 text-center text-3xl text-pitch-300 tabular-nums" x-text="clock" role="timer">00:00:00</span>
-                <button type="button" class="btn btn-accent w-24" @click="toggle()" x-text="timer ? 'Pause' : 'Start'">Start</button>
-                <button type="button" class="btn btn-ghost" @click="reset()">Reset</button>
-            </div>
+            @if ($game->isLive() || ($editable && ! $game->isPlayed() && ($game->started_at || $game->events->isEmpty())))
+                <div class="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-6">
+                    @if (! $game->started_at || $game->isLive())
+                        <span class="display w-32 text-center text-3xl text-pitch-300 tabular-nums" x-text="clock" role="timer" aria-label="Match clock">{{ gmdate('H:i:s', $game->started_at ? $game->secondsAt(now()) : 0) }}</span>
+                    @endif
+                    @if ($editable)
+                        @foreach (array_filter([
+                            'start' => $game->started_at ? null : 'Start match',
+                            'pause' => $game->isLive() && ! $game->isPaused() ? 'Pause' : null,
+                            'resume' => $game->isLive() && $game->isPaused() ? 'Resume' : null,
+                            'reset' => $game->started_at && $game->events->isEmpty() ? 'Reset' : null,
+                        ]) as $action => $label)
+                            <form method="POST" action="{{ route('games.clock', $game) }}" data-leaves-result>
+                                @csrf
+                                <input type="hidden" name="action" value="{{ $action }}">
+                                <button type="submit" @class(['btn', 'btn-accent' => $action !== 'reset', 'btn-ghost' => $action === 'reset'])>{{ $label }}</button>
+                            </form>
+                        @endforeach
+                    @endif
+                </div>
             @endif
         </section>
+
+        @include('games.partials.log')
+
+        <form method="POST" action="{{ route('games.result.update', $game) }}" data-result-form data-confirm="{{ $game->isPlayed() ? 'This will replace the result saved before.' : 'The match will end and the standings will be updated.' }}" data-confirm-label="Save result">
+        @csrf
+        @method('PUT')
 
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             @foreach ($sides as $side => $team)
@@ -91,7 +108,7 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                             @foreach ($statLabels as $stat => $label)
                                 <div>
                                     <label for="{{ $side }}-{{ $stat }}" class="label">{{ $label }}</label>
-                                    <input type="number" id="{{ $side }}-{{ $stat }}" name="{{ $side }}[{{ $stat }}]" min="0" max="99" inputmode="numeric" required class="input" value="{{ old("$side.$stat", $result?->$stat ?? 0) }}" @if ($stat === 'goals') x-model.number="goals{{ $loop->parent->iteration }}" @endif>
+                                    <input type="number" id="{{ $side }}-{{ $stat }}" name="{{ $side }}[{{ $stat }}]" min="0" max="99" inputmode="numeric" required class="input" value="{{ old("$side.$stat", $result?->$stat ?? $tally['teams'][$team->id][$stat]) }}" @if ($stat === 'goals') x-model.number="goals{{ $loop->parent->iteration }}" @endif>
                                 </div>
                             @endforeach
                         </div>
@@ -128,7 +145,7 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                                             <td>
                                                 @if ($editable)
                                                     <label class="flex items-center gap-2 font-medium sm:gap-2.5">
-                                                        <input type="checkbox" name="players[{{ $player->id }}][played]" value="1" class="size-5 rounded border-gray-300 text-brand-600 not-checked:bg-surface" @checked(session()->hasOldInput() ? old("players.$player->id.played") : $stats->has($player->id))>
+                                                        <input type="checkbox" name="players[{{ $player->id }}][played]" value="1" class="size-5 rounded border-gray-300 text-brand-600 not-checked:bg-surface" @checked(session()->hasOldInput('home') ? old("players.$player->id.played") : $saved($player) !== null)>
                                                         {{ $player->full_name }}
                                                     </label>
                                                 @else
@@ -138,7 +155,7 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                                             @foreach ($statLabels as $stat => $label)
                                                 <td class="num max-sm:!px-0.5 sm:!px-2">
                                                     @if ($editable)
-                                                        <input type="number" name="players[{{ $player->id }}][{{ $stat }}]" min="0" max="{{ ['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99 }}" inputmode="numeric" class="input ml-auto !w-8 !px-0.5 text-center sm:!w-12" aria-label="{{ $label }}, {{ $player->full_name }}" value="{{ old("players.$player->id.$stat", $stats->get($player->id)?->$stat ?: '') }}">
+                                                        <input type="number" name="players[{{ $player->id }}][{{ $stat }}]" min="0" max="{{ ['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99 }}" inputmode="numeric" class="input ml-auto !w-8 !px-0.5 text-center sm:!w-12" aria-label="{{ $label }}, {{ $player->full_name }}" value="{{ old("players.$player->id.$stat", ($saved($player)[$stat] ?? 0) ?: '') }}">
                                                     @else
                                                         {{ $stats[$player->id]->$stat }}
                                                     @endif
@@ -166,5 +183,6 @@ $statLabels = ['goals' => 'Goals', 'fouls_commited' => 'Fouls', 'yellow_cards' =
                 <button type="submit" class="btn btn-primary min-h-12 px-8 text-base max-sm:w-full">Save result</button>
             </div>
         @endif
-    </form>
+        </form>
+    </div>
 @endsection

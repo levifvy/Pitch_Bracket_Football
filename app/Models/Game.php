@@ -7,17 +7,24 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class Game extends Model
 {
     use HasFactory;
 
+    /** The longest that a match can last, with its pauses. After that its clock stops being shown */
+    public const MAX_HOURS = 4;
+
     protected $fillable = ['category_id', 'team1_id', 'team2_id', 'game_date', 'venue'];
 
     protected $casts = [
         'game_date' => 'datetime',
         'played_at' => 'datetime',
+        'started_at' => 'datetime',
+        'breaks' => 'array',
     ];
 
     protected static function booted(): void
@@ -50,6 +57,11 @@ class Game extends Model
         return $this->hasMany(PlayerStat::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(GameEvent::class)->orderBy('happened_at')->orderBy('id');
+    }
+
     public function isPlayed(): bool
     {
         return $this->played_at !== null;
@@ -60,11 +72,82 @@ class Game extends Model
         return $this->game_date->isPast();
     }
 
-    /** played, pending (it has started, but nobody has saved its result) or upcoming */
+    /** Its clock was started and nobody has saved the result yet */
+    public function isLive(): bool
+    {
+        return ! $this->isPlayed() && $this->started_at?->gt(now()->subHours(self::MAX_HOURS));
+    }
+
+    public function isPaused(): bool
+    {
+        $break = collect($this->breaks)->last();
+
+        return $break && $break[1] === null;
+    }
+
+    /** When it really started or, if nobody started the clock, when it was scheduled */
+    public function kickOff(): Carbon
+    {
+        return ($this->started_at ?? $this->game_date)->copy();
+    }
+
+    /** Seconds played by then, without the pauses */
+    public function secondsAt(Carbon $time): int
+    {
+        $time = $time->getTimestamp();
+        $paused = collect($this->breaks)->sum(fn ($break) => max(0, min($break[1] ?? $time, $time) - $break[0]));
+
+        return max(0, $time - $this->kickOff()->getTimestamp() - $paused);
+    }
+
+    /** As in football, the first minute is 1 */
+    public function minuteOf(GameEvent $event): int
+    {
+        return intdiv($this->secondsAt($event->happened_at), 60) + 1;
+    }
+
+    /** Returns whether the clock could do it */
+    public function moveClock(string $action): bool
+    {
+        return DB::transaction(function () use ($action) {
+            $game = self::whereKey($this->id)->lockForUpdate()->first();
+            $breaks = $game->breaks ?? [];
+            $now = now()->startOfSecond();
+
+            $possible = ! $game->isPlayed() && match ($action) {
+                'start' => ! $game->started_at && $game->events()->doesntExist(),
+                'reset' => $game->started_at && $game->events()->doesntExist(),
+                'pause' => $game->isLive() && ! $game->isPaused(),
+                'resume' => $game->isLive() && $game->isPaused(),
+            };
+            if (! $possible) {
+                return false;
+            }
+
+            if ($action === 'pause') {
+                $breaks[] = [$now->getTimestamp(), null];
+            } elseif ($action === 'resume') {
+                $breaks[array_key_last($breaks)][1] = $now->getTimestamp();
+            } else {
+                $breaks = [];
+                $game->started_at = $action === 'start' ? $now : null;
+                // It was brought forward or put off
+                if ($action === 'start' && ! $game->game_date->between($now->copy()->subHours(self::MAX_HOURS), $now)) {
+                    $game->game_date = $now->copy()->startOfMinute();
+                }
+            }
+            $game->breaks = $breaks ?: null;
+
+            return $game->save();
+        });
+    }
+
+    /** played, live, pending (it has started, but nobody has saved its result) or upcoming */
     public function status(): string
     {
         return match (true) {
             $this->isPlayed() => 'played',
+            $this->isLive() => 'live',
             $this->hasStarted() => 'pending',
             default => 'upcoming',
         };
@@ -86,6 +169,94 @@ class Game extends Model
     }
 
     /**
+     * The team that each player played for in this match, by player id. Those who took part keep it
+     * even if they have changed team since.
+     */
+    public function teamsOfPlayers(array $ids): Collection
+    {
+        return $this->playerStats()->pluck('team_id', 'player_id')
+            ->union($this->events()->whereNotNull('player_id')->pluck('team_id', 'player_id'))
+            ->union(Player::whereKey($ids)->pluck('team_id', 'id'));
+    }
+
+    /**
+     * What the events add up to: for each player, for each team, and what belongs to a team but to
+     * none of its players, such as the own goals of the rival.
+     *
+     * @return array{players: array, teams: array, others: array}
+     */
+    public function tally(): array
+    {
+        $none = array_fill_keys(PlayerStat::STATS, 0);
+        $teams = $others = [$this->team1_id => $none, $this->team2_id => $none];
+        $players = [];
+
+        foreach ($this->events as $event) {
+            $ownGoal = $event->type === GameEvent::OWN_GOAL;
+            $stat = $ownGoal ? 'goals' : GameEvent::STATS[$event->type];
+            $team = ! $ownGoal ? $event->team_id : ($event->team_id === $this->team1_id ? $this->team2_id : $this->team1_id);
+
+            $teams[$team][$stat]++;
+            if ($event->player_id) {
+                $players[$event->player_id] ??= $none;
+            }
+            if ($event->player_id && ! $ownGoal) {
+                $players[$event->player_id][$stat]++;
+            } else {
+                $others[$team][$stat]++;
+            }
+        }
+
+        return compact('players', 'teams', 'others');
+    }
+
+    /**
+     * Adds or deletes events. If the result is saved already, it follows them: figures that came from
+     * the events change with them, and those that were written by hand are never lowered.
+     */
+    public function changeEvents(callable $change): void
+    {
+        DB::transaction(function () use ($change) {
+            self::whereKey($this->id)->lockForUpdate()->first();
+            $this->refresh()->load('events');
+            $before = $this->tally();
+            $change();
+            $this->load('events', 'results', 'playerStats');
+
+            if ($this->isPlayed()) {
+                $this->followEvents($before, $this->tally());
+            }
+        });
+    }
+
+    private function followEvents(array $before, array $after): void
+    {
+        $follow = fn (int $saved, int $old, int $new) => $saved === $old ? $new : max($saved, $new);
+        $saved = $this->playerStats->keyBy('player_id');
+        $teams = $this->teamsOfPlayers([]);
+        $players = [];
+
+        foreach ($saved->keys()->merge(array_keys($after['players']))->unique() as $id) {
+            foreach (PlayerStat::STATS as $stat) {
+                $players[$id][$stat] = $follow((int) $saved->get($id)?->$stat, $before['players'][$id][$stat] ?? 0, $after['players'][$id][$stat] ?? 0);
+            }
+            $players[$id]['rating'] = $saved->get($id)?->rating;
+        }
+
+        $totals = [];
+        foreach ([$this->team1_id, $this->team2_id] as $teamId) {
+            $result = $this->results->firstWhere('team_id', $teamId);
+            foreach (PlayerStat::STATS as $stat) {
+                $old = $before['others'][$teamId][$stat] + $saved->where('team_id', $teamId)->sum($stat);
+                $new = $after['others'][$teamId][$stat] + collect($players)->filter(fn ($row, $id) => $teams[$id] === $teamId)->sum($stat);
+                $totals[$teamId][$stat] = $follow((int) $result?->$stat, $old, $new);
+            }
+        }
+
+        $this->recordResult($totals[$this->team1_id], $totals[$this->team2_id], $players);
+    }
+
+    /**
      * Saves the result, replacing any previous one, so that saving twice never counts twice.
      *
      * @param  array<string, int>  $home
@@ -100,13 +271,14 @@ class Game extends Model
             foreach ([[$this->team1_id, $home, $away], [$this->team2_id, $away, $home]] as [$teamId, $own, $rival]) {
                 $this->results()->updateOrCreate(['team_id' => $teamId], [
                     ...$own,
+                    // A foul committed by one team is a foul received by the other
+                    'fouls_received' => $rival['fouls_commited'] ?? 0,
                     'category_id' => $this->category_id,
                     'goals_against' => $rival['goals'],
                 ]);
             }
 
-            $teams = $this->playerStats()->pluck('team_id', 'player_id')
-                ->union(Player::whereKey(array_keys($players))->pluck('team_id', 'id'));
+            $teams = $this->teamsOfPlayers(array_keys($players));
             $this->playerStats()->delete();
             foreach ($players as $id => $stats) {
                 $this->playerStats()->create([...$stats, 'player_id' => $id, 'team_id' => $teams[$id]]);

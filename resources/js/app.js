@@ -34,6 +34,15 @@ dialog?.querySelector('[data-confirm-accept]').addEventListener('click', () => {
     pendingForm = null;
 });
 
+// Adding to the match log or moving the clock loads the page again, so it warns before losing a result
+// that is being written
+document.querySelector('[data-result-form]')?.addEventListener('input', () => {
+    document.querySelectorAll('[data-leaves-result]').forEach((form) => {
+        form.dataset.confirm = "The changes you've made to the result below aren't saved and will be lost.";
+        form.dataset.confirmLabel = 'Continue';
+    });
+}, { once: true });
+
 // The saved theme is applied in the page head, before anything is drawn
 document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
     button.addEventListener('click', () => {

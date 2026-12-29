@@ -40,14 +40,13 @@ class GameResultController extends Controller
                 ...collect(PlayerStat::STATS)->mapWithKeys(fn ($stat) => [$stat => (int) ($row[$stat] ?? 0)]),
                 'rating' => $row['rating'] ?? null,
             ]);
+        // Whoever is in the match log took part, even if nobody marked them
+        foreach ($game->tally()['players'] as $id => $stats) {
+            $players[$id] ??= [...array_fill_keys(PlayerStat::STATS, 0), 'rating' => null];
+        }
         $this->checkPlayers($game, $players, $home, $away);
 
-        // A foul committed by one team is a foul received by the other
-        $game->recordResult(
-            [...$home, 'fouls_received' => $away['fouls_commited']],
-            [...$away, 'fouls_received' => $home['fouls_commited']],
-            $players->all(),
-        );
+        $game->recordResult($home, $away, $players->all());
 
         return redirect()->route('games.show', $game)->with('success', 'Result saved successfully.');
     }
@@ -62,7 +61,8 @@ class GameResultController extends Controller
 
     private function checkPlayers(Game $game, $players, array $home, array $away): void
     {
-        $teams = $game->playerStats()->pluck('team_id', 'player_id')->union(Player::whereKey($players->keys())->pluck('team_id', 'id'));
+        $teams = $game->teamsOfPlayers($players->keys()->all());
+        $log = $game->tally();
 
         foreach ($players->keys() as $id) {
             if (! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true)) {
@@ -70,12 +70,21 @@ class GameResultController extends Controller
             }
         }
 
+        foreach ($log['players'] as $id => $stats) {
+            foreach (self::LABELS as $stat => $label) {
+                if ($players[$id][$stat] < $stats[$stat]) {
+                    $name = Player::find($id)->full_name;
+                    throw ValidationException::withMessages(['players' => "The match log has $stats[$stat] $label for $name. Write at least that many, or delete them from the log."]);
+                }
+            }
+        }
+
         foreach ([[$game->team1, $home], [$game->team2, $away]] as [$team, $totals]) {
             $squad = $players->filter(fn ($stats, $id) => $teams[$id] === $team->id);
             foreach (self::LABELS as $stat => $label) {
                 // Fewer is fine: own goals, for example, belong to no player of the team
-                if ($squad->sum($stat) > $totals[$stat]) {
-                    throw ValidationException::withMessages(['players' => "The players of $team->name add up to more $label than the team."]);
+                if ($squad->sum($stat) + $log['others'][$team->id][$stat] > $totals[$stat]) {
+                    throw ValidationException::withMessages(['players' => "The players of $team->name and the match log add up to more $label than the team."]);
                 }
             }
         }

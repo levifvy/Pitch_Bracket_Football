@@ -43,6 +43,11 @@ class Player extends Model
         return $this->hasMany(PlayerStat::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(GameEvent::class);
+    }
+
     /** Adds played, wins, goals, fouls_commited, yellow_cards, red_cards, rating (the average) and merit */
     public function scopeWithMerit(Builder $query): void
     {

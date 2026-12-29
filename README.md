@@ -30,6 +30,7 @@ La interfaz está en inglés.
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
 - **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador.
+- **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
 - **Imágenes:** foto de cada jugador y escudo de cada equipo.
 - **Buscador general:** encuentra equipos, categorías, jugadores, partidos y noticias.
@@ -143,6 +144,15 @@ Además, la aplicación comprueba que:
 - Pasen al menos dos horas entre los partidos de un mismo equipo.
 - Un partido con resultado no quede en el futuro: al anotar uno que aún no ha empezado, su fecha pasa a ser la actual.
 - Las estadísticas de los jugadores no superen las de su equipo.
+
+### Registro del partido
+
+En la página del partido, **Start match** pone en marcha el cronómetro, que sigue contando aunque se cierre la página. Se puede pausar en el descanso. Mientras se juega, **Match log** anota goles, goles en propia puerta, faltas y tarjetas, con su jugador y su hora. También se puede completar después, indicando la fecha y la hora de cada suceso.
+
+- El marcador y el formulario del resultado se rellenan con lo anotado. La clasificación cambia al pulsar **Save result**.
+- Si el resultado ya estaba guardado, los sucesos nuevos primero explican las cifras existentes y solo las aumentan si las superan.
+- Un gol en propia puerta suma al rival y no cuenta como gol del jugador.
+- Un jugador puede recibir hasta dos amarillas y una roja, y no puede tener sucesos posteriores a su expulsión.
 
 ### Mérito de los jugadores
 
