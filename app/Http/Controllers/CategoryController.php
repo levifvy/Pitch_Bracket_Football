@@ -12,7 +12,7 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        $categories = Category::withCount(['teams', 'games'])->orderBy('name')->get();
+        $categories = Category::outsideEvents()->withCount(['teams', 'games'])->orderBy('name')->get();
 
         return view('categories.index', compact('categories'));
     }

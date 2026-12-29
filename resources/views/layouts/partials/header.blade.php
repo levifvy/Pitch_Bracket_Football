@@ -4,10 +4,11 @@ $links = [
     ['Teams', 'teams.index', 'teams.*'],
     ['Players', 'players.index', 'players.*'],
     ['Games', 'games.index', 'games.*'],
+    ['Events', 'events.index', 'events.*'],
     ['News', 'news.index', 'news.*'],
-    ['Rules', 'rules', 'rules'],
 ];
 $more = [
+    ['Rules', 'rules', 'rules'],
     ['About', 'about', 'about'],
     ['Contact', 'contactUs.index', 'contactUs.*'],
 ];
@@ -17,6 +18,7 @@ $create = [
     ['New team', 'teams.create'],
     ['New player', 'players.create'],
     ['New category', 'categories.create'],
+    ['New event', 'events.create'],
 ];
 $account = [
     ['Dashboard', 'dashboard'],

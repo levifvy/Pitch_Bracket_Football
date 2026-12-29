@@ -3,7 +3,7 @@
 @section('title', $category->name)
 
 @section('content')
-    <x-page-header :title="$category->name" :description="'Created on ' . ($category->created_at?->format('j M Y') ?? 'an unknown date') . '.'" :back="route('categories.index')" back-label="Categories">
+    <x-page-header :title="$category->name" :description="'Created on ' . ($category->created_at?->format('j M Y') ?? 'an unknown date') . '.'" :back="$category->tournament ? route('events.show', $category->tournament) : route('categories.index')" :back-label="$category->tournament?->name ?? 'Categories'">
         <a href="{{ route('results.categories', ['category' => $category->id]) }}" class="btn btn-secondary">Results</a>
         <a href="{{ route('games.index', ['category' => $category->id]) }}" class="btn btn-secondary">Games</a>
         @can('manage', $category)

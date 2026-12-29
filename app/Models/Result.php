@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OutsideEvents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Result extends Model
 {
+    use OutsideEvents;
+
     /** Points that each event adds to the score. match_results is 1 (win), 0 (draw) or -1 (loss) */
     public const POINTS = [
         'goals' => 5,
@@ -36,15 +39,7 @@ class Result extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (Result $result) {
-            if ($result->goals_against !== null) {
-                $result->match_results = (int) $result->goals <=> (int) $result->goals_against;
-            } elseif ($result->getOriginal('goals_against') !== null) {
-                $result->match_results = 0;
-            }
-
-            $result->score = collect(self::POINTS)->map(fn ($points, $stat) => $points * (int) $result->$stat)->sum();
-        });
+        static::saving(fn (Result $result) => $result->settle() && true);
 
         static::saved(function (Result $result) {
             // The original values are still available here, before Eloquent syncs them
@@ -54,6 +49,19 @@ class Result extends Model
         });
 
         static::deleted(fn (Result $result) => Team::find($result->team_id)?->recalculate());
+    }
+
+    /** Works out who won and the score */
+    public function settle(): static
+    {
+        if ($this->goals_against !== null) {
+            $this->match_results = (int) $this->goals <=> (int) $this->goals_against;
+        } elseif ($this->getOriginal('goals_against') !== null) {
+            $this->match_results = 0;
+        }
+        $this->score = collect(self::POINTS)->map(fn ($points, $stat) => $points * (int) $this->$stat)->sum();
+
+        return $this;
     }
 
     /** Won, Drawn or Lost, or null when the rival's goals are unknown */

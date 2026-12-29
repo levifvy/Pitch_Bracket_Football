@@ -30,6 +30,7 @@ La interfaz está en inglés.
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
 - **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador.
+- **Eventos:** campeonatos con equipos y jugadores ficticios, partidos simulados y clasificación general y por categoría.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
 - **Imágenes:** foto de cada jugador y escudo de cada equipo.
@@ -165,6 +166,20 @@ Cada partido suma al jugador los puntos de sus goles, faltas y tarjetas, con los
 | Valoración del 1 al 10 (opcional) | La nota menos 5 |
 
 La valoración la pone quien guarda el resultado, y permite que también destaquen defensas y porteros. Solo cuentan los partidos en los que se marca que el jugador participó.
+
+## Eventos y simulación
+
+**Events → New event** crea un evento con sus campeonatos. Propone tres, Básica, Regular y Profesional, y se pueden añadir más hasta un total de seis. En cada uno se elige:
+
+- El número de jugadores por equipo: 5, 6, 7, 8 u 11. Cada equipo tiene además suplentes.
+- Los equipos, de 6 a 10. Se proponen nombres inspirados en lugares de España, y se pueden cambiar.
+- Si los equipos se enfrentan una vez o a ida y vuelta.
+
+Los jugadores, sus posiciones y el calendario se generan solos. La simulación juega la siguiente jornada o todas, y anota cada gol, falta y tarjeta en el registro del partido. Influyen la fuerza de cada equipo, el campo propio, la posición de los jugadores y el formato: con menos jugadores, los partidos son más cortos y tienen más goles. Solo se simulan partidos cuya fecha ya ha pasado.
+
+Las clasificaciones de un evento usan los puntos habituales: 3 por victoria y 1 por empate. Los desempates se resuelven por diferencia de goles, goles a favor y menos tarjetas. Si los equipos no han jugado el mismo número de partidos, la general se ordena por puntos por partido.
+
+Los eventos no cambian las clasificaciones, las listas ni los totales del resto de la aplicación.
 
 ## Imágenes
 

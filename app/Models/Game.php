@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OutsideEvents;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class Game extends Model
 {
-    use HasFactory;
+    use HasFactory, OutsideEvents;
 
     /** The longest that a match can last, with its pauses. After that its clock stops being shown */
     public const MAX_HOURS = 4;

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Game;
 use App\Models\Player;
 use App\Models\Team;
+use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +32,7 @@ class AuthServiceProvider extends ServiceProvider
         // results, and a team's owner runs its players. Administrators manage everything.
         Gate::define('manage', function (User $user, Model $model) {
             $owned = match (true) {
-                $model instanceof Category, $model instanceof Team => $model,
+                $model instanceof Category, $model instanceof Team, $model instanceof Tournament => $model,
                 $model instanceof Player => $model->team,
                 default => $model->category,
             };

@@ -14,12 +14,12 @@ class DashboardController extends Controller
     public function index()
     {
         // Obtener los conteos de cada modelo
-        $categoriesCount = Category::count();
-        $gamesCount = Game::count();
-        $playersCount = Player::count();
-        $teamsCount = Team::count();
+        $categoriesCount = Category::outsideEvents()->count();
+        $gamesCount = Game::outsideEvents()->count();
+        $playersCount = Player::outsideEvents()->count();
+        $teamsCount = Team::outsideEvents()->count();
         $usersCount = User::count();
-        $topPlayers = Player::with('team')->withMerit()->ranked()->whereNotNull('totals.played')->take(5)->get();
+        $topPlayers = Player::with('team')->outsideEvents()->withMerit()->ranked()->whereNotNull('totals.played')->take(5)->get();
 
         // Pasar los datos a la vista
         return view('dashboard', compact(

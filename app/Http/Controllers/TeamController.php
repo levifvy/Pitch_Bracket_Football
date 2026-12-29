@@ -17,7 +17,7 @@ class TeamController extends Controller
         $filters = $request->validate(['q' => 'nullable|string|max:100', 'category' => 'nullable|integer']);
         $teams = Team::with('category')
             ->search($filters['q'] ?? null)
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->where('category_id', $id), fn ($query) => $query->outsideEvents())
             ->orderBy('name')
             ->paginate(24)
             ->withQueryString();

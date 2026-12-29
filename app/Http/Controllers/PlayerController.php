@@ -15,11 +15,11 @@ class PlayerController extends Controller
         $filters = $request->validate(['q' => 'nullable|string|max:100', 'team' => 'nullable|integer']);
         $players = Player::with('team.category')
             ->search($filters['q'] ?? null)
-            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id))
+            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id), fn ($query) => $query->outsideEvents())
             ->orderBy('name')->orderBy('last_name')
             ->paginate(25)
             ->withQueryString();
-        $teams = Team::orderBy('name')->get();
+        $teams = Team::outsideEvents()->orWhere('id', $filters['team'] ?? 0)->orderBy('name')->get();
 
         return view('players.index', compact('players', 'teams'));
     }

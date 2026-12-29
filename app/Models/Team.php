@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasImage;
 use App\Models\Concerns\HasOwner;
+use App\Models\Concerns\OutsideEvents;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 
 class Team extends Model
 {
-    use HasFactory, HasImage, HasOwner, Searchable;
+    use HasFactory, HasImage, HasOwner, OutsideEvents, Searchable;
 
     public const SEARCHABLE = ['name'];
 
