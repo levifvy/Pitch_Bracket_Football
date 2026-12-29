@@ -1,44 +1,17 @@
 @extends('layouts.plantilla')
 
-@section('title', 'Categories create')
+@section('title', 'New category')
 
 @section('content')
-
-    <!-- Contenido principal -->
-   
-        <div class="w-full max-w-md p-6 bg-red rounded-lg shadow-sm">
-            <!-- Título centrado -->
-            <div class="text-lg font-semibold text-center mb-6">{{ __('Create Category') }}</div>
-
-            <form method="POST" action="{{ route('categories.store') }}">
-                @csrf
-
-                <!-- Input centrado -->
-                <div class="mb-6">
-                    <label for="name" class="block font-medium text-center">{{ __('Name:') }}</label>
-                    <input 
-                        id="name" 
-                        type="text" 
-                        class="form-input mt-2 block mx-auto w-10/12 @error('name') border-red-800 @enderror" 
-                        name="name" 
-                        value="{{ old('name') }}" 
-                        required 
-                        autofocus
-                    >
-                    @error('name')
-                        <span class="text-red-800 font-bold text-sm mt-1 text-center block">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <!-- Botón de envío -->
-                <div class="flex justify-center">
-                    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-600">
-                        {{ __('Create') }}
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div class="mx-auto max-w-lg">
+        <x-page-header title="New category" :back="route('categories.index')" back-label="Categories" />
+        <form action="{{ route('categories.store') }}" method="POST" class="card space-y-5 p-6 sm:p-8">
+            @csrf
+            <x-field name="name" label="Name" required maxlength="255" autofocus />
+            <div class="flex justify-end gap-2 pt-2">
+                <a href="{{ route('categories.index') }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create category</button>
+            </div>
+        </form>
     </div>
-
-</div>
 @endsection

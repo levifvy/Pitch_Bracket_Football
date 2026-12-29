@@ -1,55 +1,38 @@
 @extends('layouts.plantilla')
 
-@section('title', 'contactUs')
+@section('title', 'Contact')
 
 @section('content')
-    <div class="flex items-center justify-center p-6 bg-linear-to-br from-sky-500 to-gray-200">
-        <div class="mx-auto w-full max-w-[550px]">
-            <form action="{{ route('contactUs.store') }}" method="POST">
-                @csrf
+    <x-page-header title="Contact us" description="Questions about the league, or looking for a team? Leave us your message." />
 
-                <div class="mb-5">
-                    <label for="name" class="mb-3 block text-base font-medium text-[#07074D]">Full Name:</label>
-                    <input type="text" name="name" id="name" placeholder="Full Name" class="w-full rounded-md border border-gray-500 bg-white py-2 px-6 text-base font-medium text-[#6B7280] outline-hidden focus:border-[#6A64F1] focus:shadow-md" />
-                    @error('name')
-                        <p><strong>{{ $message }}</strong></p>
-                    @enderror
-                    <br>
-                </div>
-                <div class="mb-5">
-                    <label for="email" class="mb-3 block text-base font-medium text-[#07074D]">Email Address:</label>
-                    <input type="email" name="email" id="email" placeholder="example@domain.com" class="w-full rounded-md border border-gray-500 bg-white py-2 px-6 text-base font-medium text-[#6B7280] outline-hidden focus:border-[#6A64F1] focus:shadow-md" />
-                    @error('email')
-                        <p><strong>{{ $message }}</strong></p>
-                    @enderror
-                    <br>
-                </div>
-                <div class="mb-5">
-                    <label for="subject" class="mb-3 block text-base font-medium text-[#07074D]">Subject:</label>
-                    <input type="text" name="subject" id="subject" placeholder="Enter your subject" class="w-full rounded-md border border-gray-500 bg-white py-2 px-6 text-base font-medium text-[#6B7280] outline-hidden focus:border-[#6A64F1] focus:shadow-md" />
-                    @error('subject')
-                        <p><strong>{{ $message }}</strong></p>
-                    @enderror
-                    <br>
-                </div>
-                <div class="mb-1">
-                    <label for="message" class="mb-3 block text-base font-medium text-[#07074D]">Message:</label>
-                    <textarea rows="4" name="message" id="message" placeholder="Type your message" class="w-full resize-none rounded-md border border-gray-500 bg-white py-2 px-6 text-base font-medium text-[#6B7280] outline-hidden focus:border-[#6A64F1] focus:shadow-md"></textarea>
-                    @error('message')
-                        <p><strong>{{ $message }}</strong></p>
-                    @enderror
-                  
-                </div>
-                <div class="relative">
-                    <button type="submit" class="mt-5 border-2 px-5 py-2 rounded-lg border-gray-500 bg-gray-200 hover:bg-fuchsia-400 hover:border-blue-400 border-b-4 font-black translate-y-2 border-l-4">Submit</button>
-                </div>
-            </form>
-        </div>
+    <div class="grid gap-8 lg:grid-cols-2">
+        <form action="{{ route('contactUs.store') }}" method="POST" class="card space-y-5 p-6 sm:p-8">
+            @csrf
+            <x-field name="name" label="Full name" required autocomplete="name" />
+            <x-field name="email" label="Email address" type="email" required autocomplete="email" />
+            <x-field name="subject" label="Subject" required />
+            <x-field name="message" label="Message" type="textarea" required />
+            <button type="submit" class="btn btn-primary w-full sm:w-auto">Send message</button>
+        </form>
+
+        <section class="card flex flex-col overflow-hidden">
+            <div class="p-6">
+                <h2 class="display text-2xl text-brand-950">Find our office</h2>
+                <p class="mt-1 text-gray-700">Instituto público Puig Castellar, Santa Coloma de Gramenet, Barcelona</p>
+            </div>
+            {{-- isolate keeps Leaflet's layers under the sticky header --}}
+            <div id="school-map" class="isolate min-h-80 flex-1 bg-gray-100"></div>
+        </section>
     </div>
 
-    @if (session('info'))
-        <script>
-            alert("{{ session('info') }}");
-        </script>
-    @endif
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const office = [41.4554767, 2.2015741];
+        const map = L.map('school-map', { scrollWheelZoom: false }).setView(office, 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        }).addTo(map);
+        L.marker(office).addTo(map).bindPopup('Instituto público Puig Castellar');
+    </script>
 @endsection

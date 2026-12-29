@@ -3,21 +3,11 @@
 @section('title', $newsItem->title)
 
 @section('content')
-<div class="container mx-auto px-4 py-8">
-    <div class="bg-white shadow-lg rounded-lg p-6">
-        <!-- Mostrar la imagen si existe -->
+    <article class="mx-auto max-w-3xl">
+        <x-page-header :title="$newsItem->title" :description="$newsItem->source . ', ' . $newsItem->published_at->format('j M Y, H:i')" :back="route('news.index')" back-label="News" />
         @if ($newsItem->image_url)
-            <img src="{{ $newsItem->image_url }}" alt="{{ $newsItem->title }}" class="w-full h-64 object-cover mb-6 rounded-lg">
+            <img src="{{ $newsItem->image_url }}" alt="" class="mb-8 aspect-video w-full rounded-xl object-cover">
         @endif
-        <h1 class="text-3xl font-bold mb-4">{{ $newsItem->title }}</h1>
-        <div class="text-gray-700 mb-6">
-            {!! nl2br(e($newsItem->content)) !!}
-        </div>
-        <div class="text-sm text-gray-600">
-            <span>Source: {{ $newsItem->source }}</span>
-            <span class="ml-4">Published on: {{ $newsItem->published_at->format('d/m/Y H:i') }}</span>
-        </div>
-        <a href="{{ route('news.index') }}" class="mt-6 inline-block text-blue-500 hover:text-blue-700">Back to news</a>
-    </div>
-</div>
+        <div class="max-w-prose text-lg leading-relaxed text-gray-800">{!! nl2br(e($newsItem->content)) !!}</div>
+    </article>
 @endsection

@@ -11,6 +11,8 @@ class Game extends Model
 {
     use HasFactory;
     protected $guarded = [];
+
+    protected $casts = ['game_date' => 'datetime'];
    
     public function team1()
     {

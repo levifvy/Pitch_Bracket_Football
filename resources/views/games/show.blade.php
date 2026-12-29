@@ -1,165 +1,76 @@
 @extends('layouts.plantilla')
 
-@section('title', 'Game Show')
+@section('title', $game->team1->name . ' vs ' . $game->team2->name)
 
 @section('content')
-<div class="bg-linear-to-r from-blue-900 to-red-900">
-    <div class="italic text-white p-1">
-        Match was created in: {{ $game->game_date }}
-    </div>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center">
-            <form method="POST" action="{{ route('teams.storeResults', $game->id) }}" id="game-form">
-                @csrf
-                <div class="grid grid-cols-3 gap-4 mt-4 bg-transparent shadow-md rounded-sm px-8 pt-6 pb-8 mb-4 text-white">
-                    <div class="form-group col-1">
-                        <h2 class="text-3xl font-bold text-white">{{ $game->team1->name }}</h2>
-                        <div class="mt-2 bg-white shadow-md rounded-sm px-8 pt-2 pb-8 mb-4">
-                            <div class="grid grid-cols-4" title="category">
-                                <div class="col-start-1">
-                                    <input type="hidden" name="team_id1" id="team_id1" value="{{ old('team_id1', $game->team1_id) }}">
-                                    <p class="text-gray-700 font-bold text-start">{{ $game->category->name }}</p>
-                                    <input type="hidden" name="category_id1" id="category_id1" value="{{ old('category_id1', $game->category_id) }}">
-                                    
-                                </div>
-                            </div>
-                            <div class="grid justify-items-end">
-                                <div class="mb-4 flex justify-center">
-                                    <label class="block text-gray-700 font-bold mb-2" for="goals1">Goals:</label>
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="goals1" name="goals1" value="0" min="0">
-                                </div>
-                                <div class="mb-4 flex justify-center">
-                                    <label class="block text-gray-700 font-bold mb-2" for="fouls_commited1">Fouls committed:</label>
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_commited1" name="fouls_commited1" value="0" min="0">
-                                </div>
-                                <div class="mb-4 flex justify-center">
-                                    <label class="block text-gray-700 font-bold mb-2" for="fouls_received">Fouls received:</label>
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_received1" name="fouls_received1" value="0" min="0">
-                                </div>
-                                <div class="mb-4 flex justify-center">
-                                    <label class="block text-gray-700 font-bold mb-2" for="red_cards">Red cards 🟥:</label>
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="red_cards1" name="red_cards1" value="0" min="0">
-                                </div>
-                                <div class="mb-4 flex justify-center">
-                                    <label class="block text-gray-700 font-bold mb-2" for="yellow_cards1">Yellow cards 🟨:</label>
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="yellow_cards1" name="yellow_cards1" value="0" min="0">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group col-2">
-                        <div class="text-center mt-20">
-                            <div class="container text-center">
-                                <h1 class="text-white font-bold mb-2">Chronometer</h1>
-                                <h2 class="text-black"><span id="hours">00</span>:<span id="minutes">00</span>:<span id="seconds">00</span></h2><br>
-                                <button class="text-white font-bold mb-2" id="start-btn" type="button">Start</button>&nbsp&nbsp
-                                <button class="text-white font-bold mb-2" id="pause-btn" type="button">Pause</button>
-                            </div>
-                            <div class="mt-20">
-                                <h1 class="text-5xl font-bold text-yellow-500 bg-linear-to-r from-yellow-500 to-red-500 p-2 rounded-full shadow-lg"><p class="text-8xl text-yellow-200">VS</p></h1>
-                            </div>
-                            <div class="text-center">
-                                <div>
-                                    <input type="hidden" name="goals_diff" id="goals_diff">
-                                    <div class="text-center">
-                                        <button type="submit" onclick="return confirm('Are you sure you want to submit this form?')" class="mt-5 border-2 px-5 py-2 rounded-lg border-green-500 bg-gray-200 hover:bg-blue-400 hover:border-red-900 border-b-4 font-black translate-y-2 border-l-4" id="matches">Save Results</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group col-3">
-                        <h2 class="text-3xl font-bold text-white">{{$game->team2->name}}</h2>
-                        <div class="mt-2 bg-white shadow-md rounded-sm px-8 pt-2 pb-8 mb-4">  
-                            <div class="grid grid-cols-3 gap-4">
-                                <div class="col-end-4" title="category">
-                                    <p class="text-gray-900 font-bold text-end">{{ $game->category->name }}</p>
-                                    <input type="hidden" name="category_id2" id="category_id2" value="{{ old('category_id2', $game->category_id) }}">
-                                    <input type="hidden" name="team_id2" id="team_id2" value="{{ old('team_id2', $game->team2_id) }}">
-                                </div>
-                            </div>
-                            <div class="grid justify-items-start">
-                                <div class="mb-4 flex justify-center">
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="goals2" name="goals2" value="0" min="0">
-                                    <label class="block text-gray-700 font-bold mb-2" for="goals2">&nbsp: Goals</label>
-                                </div>
-                                <div class="mb-4 flex justify-center">
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_commited2" name="fouls_commited2" value="0" min="0">
-                                    <label class="block text-gray-700 font-bold mb-2" for="fouls_committed2">&nbsp :Fouls committed</label>
-                                </div>
-                                <div class="mb-4 flex justify-center">                                                    
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="fouls_received2" name="fouls_received2" value="0" min="0">
-                                    <label class="block text-gray-700 font-bold mb-2" for="fouls_received2">&nbsp :Fouls received</label>
-                                </div>
-                                <div class="mb-4 flex justify-center">                                                    
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="red_cards2" name="red_cards2" value="0" min="0">
-                                    <label class="block text-gray-700 font-bold mb-2" for="red_cards2">&nbsp :🟥 Red cards</label>
-                                </div>
-                                <div class="mb-4 flex justify-center">                                                   
-                                    <input class="shadow-sm appearance-none border rounded-sm w-24 py-2 px-3 text-gray-700 leading-tight focus:outline-hidden focus:shadow-outline" type="number" id="yellow_cards2" name="yellow_cards2" value="0" min="0">
-                                    <label class="block text-gray-700 font-bold mb-2" for="yellow_cards2">&nbsp :🟨 Yellow cards</label>
-                                </div>
-                            </div>        
-                        </div>
-                    </div>                    
+    <x-page-header title="Match" :description="$game->category->name . ', ' . $game->game_date->format('D j M Y, H:i')" :back="route('games.index')" back-label="Games" />
+
+    @if ($errors->any())
+        <ul class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+        </ul>
+    @endif
+
+    <form method="POST" action="{{ route('teams.storeResults') }}" data-confirm="The statistics of both teams will be updated with this match." data-confirm-label="Save results"
+          x-data="{
+              goals1: @js((int) old('goals1', 0)),
+              goals2: @js((int) old('goals2', 0)),
+              seconds: 0,
+              timer: null,
+              toggle() {
+                  this.timer = this.timer ? clearInterval(this.timer) : setInterval(() => this.seconds++, 1000);
+              },
+              reset() {
+                  this.timer = clearInterval(this.timer);
+                  this.seconds = 0;
+              },
+              get clock() {
+                  return [Math.floor(this.seconds / 3600), Math.floor(this.seconds / 60) % 60, this.seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+              },
+          }">
+        @csrf
+
+        <section class="rounded-xl bg-brand-950 px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="Scoreboard">
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center sm:gap-8">
+                <div class="min-w-0">
+                    <x-crest :name="$game->team1->name" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
+                    <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team1->name }}</h2>
                 </div>
-            </form>
+                <p class="display text-6xl whitespace-nowrap tabular-nums sm:text-8xl"><span x-text="goals1 || 0">0</span><span class="mx-2 text-brand-300 sm:mx-4">:</span><span x-text="goals2 || 0">0</span></p>
+                <div class="min-w-0">
+                    <x-crest :name="$game->team2->name" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />
+                    <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team2->name }}</h2>
+                </div>
+            </div>
+            <div class="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-6">
+                <span class="display w-32 text-center text-3xl text-pitch-300 tabular-nums" x-text="clock" role="timer">00:00:00</span>
+                <button type="button" class="btn btn-accent w-24" @click="toggle()" x-text="timer ? 'Pause' : 'Start'">Start</button>
+                <button type="button" class="btn btn-ghost" @click="reset()">Reset</button>
+            </div>
+        </section>
+
+        <div class="mt-6 grid gap-6 md:grid-cols-2">
+            @foreach ([1 => $game->team1, 2 => $game->team2] as $n => $team)
+                <fieldset class="card p-6">
+                    <legend class="sr-only">{{ $team->name }}</legend>
+                    <p class="display mb-4 text-2xl text-brand-950" aria-hidden="true">{{ $team->name }}</p>
+                    <input type="hidden" name="team_id{{ $n }}" value="{{ $team->id }}">
+                    <input type="hidden" name="category_id{{ $n }}" value="{{ $game->category_id }}">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2">
+                            <label for="goals{{ $n }}" class="label">Goals</label>
+                            <input type="number" id="goals{{ $n }}" name="goals{{ $n }}" min="0" inputmode="numeric" required class="input display text-2xl sm:text-2xl" x-model.number="goals{{ $n }}">
+                        </div>
+                        @foreach (['fouls_commited' => 'Fouls committed', 'fouls_received' => 'Fouls received', 'yellow_cards' => 'Yellow cards', 'red_cards' => 'Red cards'] as $field => $label)
+                            <x-field :name="$field . $n" :label="$label" type="number" min="0" inputmode="numeric" value="0" required />
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
         </div>
-    </div>
-</div>
-<script>
-    let seconds = 0;
-    let minutes = 0;
-    let hours = 0;
-    let timerId;
 
-    function updateTime() {
-        seconds++;
-        if (seconds >= 60) {
-            seconds = 0;
-            minutes++;
-            if (minutes >= 60) {
-                minutes = 0;
-                hours++;
-            }
-        }
-
-        document.getElementById('hours').innerHTML = padTime(hours);
-        document.getElementById('minutes').innerHTML = padTime(minutes);
-        document.getElementById('seconds').innerHTML = padTime(seconds);
-    }
-
-    function padTime(time) {
-        return (time < 10 ? "0" : "") + time;
-    }
-
-    document.getElementById('start-btn').addEventListener('click', function () {
-        timerId = setInterval(updateTime, 1000);
-    });
-
-    document.getElementById('pause-btn').addEventListener('click', function () {
-        clearInterval(timerId);
-    });
-
-    // Calculate the difference in goals and update the hidden input
-    document.getElementById('game-form').addEventListener('submit', function () {
-        const goals1 = parseInt(document.getElementById('goals1').value);
-        const goals2 = parseInt(document.getElementById('goals2').value);
-        const goalsDiff = goals1 - goals2;
-
-        document.getElementById('goals_diff').value = goalsDiff;
-    });
-</script>
-<style>
-    #cronometro {
-      font-size: 3em;
-      text-align: center;
-    }
-    span {
-      display: inline-block;
-      padding: 0.2em;
-      border-radius: 0.2em;
-      background-color: #eee;
-    }
-</style>
+        <div class="mt-8 flex justify-end">
+            <button type="submit" class="btn btn-primary min-h-12 px-8 text-base max-sm:w-full">Save results</button>
+        </div>
+    </form>
 @endsection

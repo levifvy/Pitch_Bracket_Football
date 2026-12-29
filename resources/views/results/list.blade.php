@@ -3,52 +3,51 @@
 @section('title', 'Results')
 
 @section('content')
-<div class="container mx-auto py-6 px-4">
-    <div class="flex justify-between mb-4">
-        <h1 class="text-xl font-bold">All results</h1>
-        <div class="flex gap-4 text-purple-700 font-bold">
-            <a href="{{ route('results.index') }}">Standings</a>
-            @auth
-                <a href="{{ route('results.create') }}">New Result</a>
-            @endauth
-        </div>
-    </div>
+    <x-page-header title="All results" description="Every recorded result, newest first.">
+        <a href="{{ route('results.index') }}" class="btn btn-secondary">Standings</a>
+        @auth
+            <a href="{{ route('results.create') }}" class="btn btn-primary"><x-icon name="plus" class="size-4" />New result</a>
+        @endauth
+    </x-page-header>
 
-    <div class="overflow-x-auto">
-        <table class="w-full table-auto bg-white shadow-md rounded-lg text-gray-600 text-sm">
-            <thead>
-                <tr class="bg-gray-200 uppercase">
-                    <th class="py-3 px-6 text-left">Team</th>
-                    <th class="py-3 px-6 text-left">Category</th>
-                    <th class="py-3 px-6">Goals</th>
-                    <th class="py-3 px-6">Score</th>
-                    <th class="py-3 px-6">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($results as $result)
-                    <tr class="border-b border-gray-200 hover:bg-gray-100 text-center">
-                        <td class="py-3 px-6 text-left font-medium">{{ $result->team->name }}</td>
-                        <td class="py-3 px-6 text-left">{{ $result->category->name }}</td>
-                        <td class="py-3 px-6">{{ $result->goals }}</td>
-                        <td class="py-3 px-6">{{ $result->score }}</td>
-                        <td class="py-3 px-6">
-                            <a href="{{ route('results.show', $result) }}" class="text-purple-700">View</a>
-                            @auth
-                                <a href="{{ route('results.edit', $result) }}" class="ml-3 text-purple-700">Edit</a>
-                                <a href="{{ route('results.delete', $result) }}" class="ml-3 text-red-600">Delete</a>
-                            @endauth
-                        </td>
-                    </tr>
-                @empty
+    @if ($results->isEmpty())
+        <x-empty-state title="There are no results yet." />
+    @else
+        <div class="card overflow-x-auto">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <td colspan="5" class="py-6 text-center">There are no results yet.</td>
+                        <th scope="col">Team</th>
+                        <th scope="col" class="num max-sm:hidden">Goals</th>
+                        <th scope="col" class="num">Score</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <div class="mt-4">{{ $results->links() }}</div>
-</div>
+                </thead>
+                <tbody>
+                    @foreach ($results as $result)
+                        <tr>
+                            <td>
+                                <a href="{{ route('results.show', $result) }}" class="block">
+                                    <span class="block font-semibold text-gray-900">{{ $result->team->name }}</span>
+                                    <span class="block text-xs text-gray-600">{{ $result->category->name }}</span>
+                                </a>
+                            </td>
+                            <td class="num max-sm:hidden">{{ $result->goals }}</td>
+                            <td class="num display text-xl text-brand-950">{{ $result->score }}</td>
+                            <td>
+                                <div class="flex justify-end">
+                                    <a href="{{ route('results.show', $result) }}" class="btn-icon max-sm:hidden" title="View" aria-label="View result"><x-icon name="eye" /></a>
+                                    @auth
+                                        <a href="{{ route('results.edit', $result) }}" class="btn-icon" title="Edit" aria-label="Edit result"><x-icon name="pencil" /></a>
+                                        <a href="{{ route('results.delete', $result) }}" class="btn-icon btn-icon-danger" title="Delete" aria-label="Delete result"><x-icon name="trash" /></a>
+                                    @endauth
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-6">{{ $results->links() }}</div>
+    @endif
 @endsection

@@ -1,58 +1,24 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
+<x-app-layout title="Dashboard">
+    <x-page-header title="Dashboard" :description="'Welcome back, ' . Auth::user()->name . '.'" />
 
-    <div class="py-12 bg-linear-to-r from-purple-600 to-indigo-700 min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Categories Card -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-2xl transform transition-all hover:scale-105">
-                    <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4">Categories</h3>
-                    <p class="text-4xl font-extrabold text-purple-600">{{ $categoriesCount }}</p>
-                    <div class="mt-4">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Total registered categories.</p>
-                    </div>
-                </div>
+    <dl class="card grid grid-cols-2 md:grid-cols-5">
+        <x-stat label="Teams" :value="$teamsCount" />
+        <x-stat label="Players" :value="$playersCount" />
+        <x-stat label="Games" :value="$gamesCount" />
+        <x-stat label="Categories" :value="$categoriesCount" />
+        <x-stat label="Users" :value="$usersCount" />
+    </dl>
 
-                <!-- Games Card -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-2xl transform transition-all hover:scale-105">
-                    <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4">Games</h3>
-                    <p class="text-4xl font-extrabold text-purple-600">{{ $gamesCount }}</p>
-                    <div class="mt-4">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Total registered games.</p>
-                    </div>
-                </div>
-
-                <!-- Players Card -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-2xl transform transition-all hover:scale-105">
-                    <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4">Players</h3>
-                    <p class="text-4xl font-extrabold text-purple-600">{{ $playersCount }}</p>
-                    <div class="mt-4">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Total registered players.</p>
-                    </div>
-                </div>
-
-                <!-- Teams Card -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-2xl transform transition-all hover:scale-105">
-                    <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4">Teams</h3>
-                    <p class="text-4xl font-extrabold text-purple-600">{{ $teamsCount }}</p>
-                    <div class="mt-4">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Total registered teams.</p>
-                    </div>
-                </div>
-
-                <!-- Users Card -->
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-2xl transform transition-all hover:scale-105">
-                    <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4">Users</h3>
-                    <p class="text-4xl font-extrabold text-purple-600">{{ $usersCount }}</p>
-                    <div class="mt-4">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Total registered users.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <h2 class="display mt-12 mb-4 text-3xl text-brand-950">Manage your league</h2>
+    <ul class="card divide-y divide-gray-100">
+        @foreach ([['Games', 'Schedule matches and save their results', 'games'], ['Teams', 'Register teams and edit their details', 'teams'], ['Players', 'Keep the squads up to date', 'players'], ['Categories', 'Group teams that play each other', 'categories'], ['Results', 'Check the standings or record a result', 'results']] as [$label, $text, $section])
+            <li class="flex items-center gap-4 px-5 py-4">
+                <a href="{{ route("$section.index") }}" class="min-w-0 flex-1">
+                    <span class="block font-semibold">{{ $label }}</span>
+                    <span class="block text-sm text-gray-600">{{ $text }}</span>
+                </a>
+                <a href="{{ route("$section.create") }}" class="btn btn-secondary" aria-label="New {{ Str::lower(Str::singular($label)) }}"><x-icon name="plus" class="size-4" />New</a>
+            </li>
+        @endforeach
+    </ul>
 </x-app-layout>

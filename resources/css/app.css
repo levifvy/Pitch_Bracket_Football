@@ -3,22 +3,35 @@
 @plugin '@tailwindcss/forms';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+
+/* The site has a single light theme, so dark: utilities don't follow the OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans:
     Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: 'Barlow Condensed', Figtree, ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f7f4fc;
+  --color-brand-100: #ece4f8;
+  --color-brand-200: #d8c8f0;
+  --color-brand-300: #b99be2;
+  --color-brand-500: #8450cb;
+  --color-brand-600: #6a35b0;
+  --color-brand-700: #54288e;
+  --color-brand-800: #3c1c68;
+  --color-brand-900: #281247;
+  --color-brand-950: #190a2f;
+
+  --color-pitch-50: #eefaf3;
+  --color-pitch-100: #d5f3e1;
+  --color-pitch-300: #86e3ae;
+  --color-pitch-400: #4fd58b;
+  --color-pitch-600: #1b8a50;
+  --color-pitch-700: #156d40;
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
@@ -27,4 +40,142 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .display {
+    @apply font-display font-bold tracking-tight;
+  }
+
+  .card {
+    @apply rounded-xl border border-gray-200 bg-white shadow-xs;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white hover:bg-brand-800;
+  }
+  .btn-accent {
+    @apply bg-pitch-400 text-brand-950 hover:bg-pitch-300;
+  }
+  .btn-secondary {
+    @apply border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+  }
+  .btn-danger {
+    @apply bg-red-700 text-white hover:bg-red-800;
+  }
+  .btn-ghost {
+    @apply text-white hover:bg-white/10;
+  }
+  .btn-icon {
+    @apply inline-flex size-10 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-brand-50 hover:text-brand-700;
+  }
+  .btn-icon-danger {
+    @apply hover:bg-red-50 hover:text-red-700;
+  }
+
+  .link {
+    @apply font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 hover:decoration-brand-700;
+  }
+
+  /* Forms */
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-gray-800;
+  }
+  .input {
+    @apply block min-h-11 w-full rounded-lg border-gray-300 bg-white text-base text-gray-900 placeholder:text-gray-400 focus:border-brand-600 focus:ring-brand-600 sm:text-sm;
+  }
+  .input[aria-invalid='true'] {
+    @apply border-red-600;
+  }
+
+  /* Tables */
+  .data-table {
+    @apply w-full text-left text-sm text-gray-700;
+  }
+  .data-table th {
+    @apply border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-semibold whitespace-nowrap text-gray-600;
+  }
+  .data-table td {
+    @apply border-b border-gray-100 px-4 py-3 align-middle;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-brand-50/60;
+  }
+  .data-table .num {
+    @apply text-right tabular-nums;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-md bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800;
+  }
+
+  /* Red and yellow booking cards */
+  .booking {
+    @apply inline-block h-3.5 w-2.5 shrink-0 rounded-[2px] align-[-2px];
+  }
+
+  .nav-item {
+    @apply rounded-lg px-3 py-2 text-sm font-medium text-brand-100 transition-colors hover:bg-white/10 hover:text-white;
+  }
+  .nav-item[aria-current='page'] {
+    @apply bg-white/10 text-white;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-brand-50 hover:text-brand-800;
+  }
+
+  dialog::backdrop {
+    background: rgb(25 10 47 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after,
+  ::before {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Positions skip the rows hidden by the category filter */
+.standings tbody {
+  counter-reset: position;
+}
+.standings tbody tr {
+  counter-increment: position;
+}
+.standings .position::before {
+  content: counter(position);
 }

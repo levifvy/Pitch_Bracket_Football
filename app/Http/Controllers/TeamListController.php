@@ -14,7 +14,7 @@ class TeamListController extends Controller
     
     public function all(){
 
-        $teams = Team::all();
+        $teams = Team::with('category')->orderBy('name')->get();
 
         return view('teams.all', compact('teams'));
     }

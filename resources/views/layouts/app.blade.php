@@ -1,47 +1,21 @@
+@props(['title' => 'Account'])
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="en">
+<head>
+    <title>{{ $title }} · Manager Football Teams</title>
+    @include('layouts.partials.head')
+</head>
+<body class="flex min-h-dvh flex-col bg-gray-50 font-sans text-gray-900 antialiased">
+    @include('layouts.partials.header')
+    @include('layouts.partials.flash')
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
-
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-        <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    <body class="font-sans antialiased flex flex-col min-h-screen">
-        <div class="grow bg-gray-100 dark:bg-gray-900">
-            @include('layouts.navigation')
-
-            <!-- Page Heading -->
-            @if (isset($header))
-                <header class="bg-white dark:bg-gray-800 shadow-sm">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
-                        <div>
-                            {{ $header }}
-                        </div>
-
-                        <!-- Go to Home Button -->
-                        <div class="mt-6">
-                            <a href="{{ route('home') }}" class="inline-block px-6 py-3 text-white bg-purple-950 hover:bg-purple-700 rounded-lg shadow-md transition duration-300">
-                                Go to Home
-                            </a>
-                        </div>
-                    </div>
-                </header>
-            @endif
-
-            <!-- Page Content -->
-            <main>
-                {{ $slot }}
-            </main>
+    <main id="content" class="grow">
+        <div class="shell py-10 sm:py-14">
+            {{ $slot }}
         </div>
+    </main>
 
-        @include('layouts.partials.footer')
-    </body>
+    @include('layouts.partials.footer')
+    @include('layouts.partials.confirm-dialog')
+</body>
 </html>
