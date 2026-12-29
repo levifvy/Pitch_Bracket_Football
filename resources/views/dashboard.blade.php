@@ -5,7 +5,7 @@
         </h2>
     </x-slot>
 
-    <div class="py-12 bg-gradient-to-r from-purple-600 to-indigo-700 min-h-screen">
+    <div class="py-12 bg-linear-to-r from-purple-600 to-indigo-700 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <!-- Categories Card -->

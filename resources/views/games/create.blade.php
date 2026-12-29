@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="bg-image min-h-screen flex flex-col justify-between">
-    <div class="relative py-16 bg-transparent flex-grow">
+    <div class="relative py-16 bg-transparent grow">
         <div class="container mx-auto">
             <div class="grid place-items-center justify-center">
                 <div class="col-start-2">
@@ -62,7 +62,7 @@
                                     <input type="datetime-local" name="game_date" id="game_date">
                                 </div>
                                 <div class="card-body text-center">
-                                    <button type="submit" class="row-start-2 row-span-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 border border-blue-700 rounded">
+                                    <button type="submit" class="row-start-2 row-span-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 border border-blue-700 rounded-sm">
                                         Create
                                     </button>
                                 </div>

@@ -6,7 +6,7 @@
 <div class="relative py-8 bg-white">  
     <div class="relative container m-auto px-6 text-gray-500 md:px-12 xl:px-40">
         <div class="m-auto md:w-8/12 lg:w-6/12 xl:w-6/12">
-            <div class="rounded-xl bg-gradient-to-br from-sky-500 to-gray-200 shadow-xl">
+            <div class="rounded-xl bg-linear-to-br from-sky-500 to-gray-200 shadow-xl">
                 <div class="p-6 sm:p-8">
                     <div class="space-y-4">
                         <h2 class="mb-8 text-2xl text-cyan-900 font-bold">Modify your team:</h2>
@@ -14,18 +14,18 @@
                     <form action="{{route('teams.update', $team)}}" method="POST" class="mx-5 my-5">
                         @csrf
                         @method('put')   
-                        <label class="relative block p-3 border-2 border-gray-500 transition duration-300 hover:border-blue-400 focus:bg-blue-50 active:bg-blue-100 rounded" htmlFor="name">
+                        <label class="relative block p-3 border-2 border-gray-500 transition duration-300 hover:border-blue-400 focus:bg-blue-50 active:bg-blue-100 rounded-sm" htmlFor="name">
                             <span class="text-md font-semibold text-zinc-900" htmlFor="name">Team Name</span>
-                            <input class="w-full bg-transparent p-0 text-sm  text-gray-500 focus:outline-none" id="name" type="text" name="name" value="{{old('name', $team->name)}}" placeholder="Please fill out this field" />
+                            <input class="w-full bg-transparent p-0 text-sm  text-gray-500 focus:outline-hidden" id="name" type="text" name="name" value="{{old('name', $team->name)}}" placeholder="Please fill out this field" />
                             @error('name')
                                 <br>
                                 <small>*{{$message}}</small>
                                 <br>
                             @enderror
                         </label>
-                        <label class="relative block p-3 border-2 mt-5 border-gray-500 transition duration-300 hover:border-blue-400 focus:bg-blue-50 active:bg-blue-100 rounded" htmlFor="description">
+                        <label class="relative block p-3 border-2 mt-5 border-gray-500 transition duration-300 hover:border-blue-400 focus:bg-blue-50 active:bg-blue-100 rounded-sm" htmlFor="description">
                             <span class="text-md font-semibold text-zinc-900" htmlFor="description">Description</span>
-                            <textarea class="w-full   p-0 text-sm border-none bg-transparent text-gray-500 focus:outline-none" id="name" type="text" name="description" rows="5" placeholder="Tell us about your team.">{{old('description', $team->description)}}</textarea>
+                            <textarea class="w-full   p-0 text-sm border-none bg-transparent text-gray-500 focus:outline-hidden" id="name" type="text" name="description" rows="5" placeholder="Tell us about your team.">{{old('description', $team->description)}}</textarea>
                             @error('description')
                                 <br>
                                 <small>*{{$message}}</small>

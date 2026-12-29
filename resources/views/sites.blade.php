@@ -5,10 +5,10 @@
 @section('content')
 <div class="bg-image flex flex-col min-h-[calc(100vh-8rem)]">
   <!-- Contenido principal -->
-  <section class="flex-grow grid justify-center items-center bg-transparent from-green-300 to-purple-300 body-font text-gray-600">
+  <section class="grow grid justify-center items-center bg-transparent from-green-300 to-purple-300 body-font text-gray-600">
     <div class="grid grid-cols-3 gap-2 px-4">
       <div class="w-full p-4">
-        <a href="{{route('teams.index')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('teams.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football1.jpg')}}" alt="Football" loading="lazy" />
         </a>
         <div class="mt-2 text-center">
@@ -18,7 +18,7 @@
         </div>
       </div>
       <div class="w-full p-4">
-        <a href="{{route('games.index')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('games.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football2.jpg')}}" alt="Football" loading="lazy" />
         </a>
         <div class="mt-2 text-center">
@@ -28,7 +28,7 @@
         </div>
       </div>
       <div class="w-full p-4">
-        <a href="{{route('results.index')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('results.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/football3.jpg')}}" alt="Football" />
         </a>
         <div class="mt-2 text-center">
@@ -40,7 +40,7 @@
     </div>
     <div class="grid grid-cols-3 gap-2 px-4">
       <div class="w-full p-4">
-        <a href="{{route('about')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('about')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/aboutUs.jpg')}}" alt="Football" />
         </a>
         <div class="mt-2 text-center">
@@ -50,7 +50,7 @@
         </div>              
       </div>
       <div class="w-full p-4">
-        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/contactUs.jpg')}}" alt="Football" />
         </a>
         <div class="mt-2 text-center">
@@ -60,7 +60,7 @@
         </div>
       </div>
       <div class="w-full p-4">
-        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded">
+        <a href="{{route('contactUs.index')}}" class="relative block h-48 overflow-hidden rounded-sm">
           <img class="block h-full w-full object-cover object-center cursor-pointer" src="{{asset('/img/joinUs.jpg')}}" alt="Football" />
         </a>
         <div class="mt-2 text-center">

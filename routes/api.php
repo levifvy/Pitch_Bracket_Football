@@ -20,7 +20,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 
 
-Route::post('/news', function (Request $request) {
+Route::middleware('auth:sanctum')->post('/news', function (Request $request) {
     $validated = $request->validate([
         'title' => 'required|string|max:255',
         'content' => 'required|string',

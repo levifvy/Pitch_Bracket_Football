@@ -12,8 +12,11 @@
 <link
     href="https://fonts.googleapis.com/css?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone|Material+Icons+Round|Material+Icons+Sharp"
     rel="stylesheet">
-    <div class="bg-gradient-to-r from-blue-200 to-pink-200">
+    <div class="bg-linear-to-r from-blue-200 to-pink-200">
     <div class="container mx-auto pt-4">
+        <div class="text-center">
+            <a href="{{ route('results.list') }}" class="text-purple-700 font-bold">All results</a>
+        </div>
         <div class="overflow-x-auto">
             <table class="table text-gray-400 border-separate space-y-6 text-sm mx-auto">
                 <thead class="bg-gray-700 text-white">

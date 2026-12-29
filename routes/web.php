@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('teams', TeamController::class)->except(['index', 'show']);
     Route::post('teams/results', [TeamController::class, 'storeResults'])->name('teams.storeResults');
     Route::resource('results', ResultController::class)->except(['index', 'show']);
+    Route::get('results/{result}/delete', [ResultController::class, 'delete'])->name('results.delete');
     Route::resource('games', GameController::class);
     Route::resource('categories', CategoryController::class);
     Route::resource('players', PlayerController::class);
@@ -70,6 +71,7 @@ Route::middleware('auth')->group(function () {
 
 // Consulta pública de equipos y clasificación
 Route::resource('teams', TeamController::class)->only(['index', 'show']);
+Route::get('results/list', [ResultController::class, 'list'])->name('results.list');
 Route::resource('results', ResultController::class)->only(['index', 'show']);
 
 Route::get('contactUs', [ContactUsController::class,'index'])->name('contactUs.index');

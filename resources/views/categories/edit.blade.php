@@ -5,7 +5,7 @@
 @section('content')
     <div class="container">
         <div class="flex justify-center py-20">
-            <div class="col-md-8 font-bold bg-sky-200 p-10 rounded border-collapse">
+            <div class="col-md-8 font-bold bg-sky-200 p-10 rounded-sm border-collapse">
                 <div class="card">
                     <div class="card-header text-center">Edit Category:</div>
 

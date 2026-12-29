@@ -6,7 +6,7 @@
     <div class="container p-16">
         <div class="flex justify-center">
             <div class="grid grid-cols-2">
-                <div class="w-max bg-gradient-to-r from-blue-200 to-red-200 text-start p-6 rounded">
+                <div class="w-max bg-linear-to-r from-blue-200 to-red-200 text-start p-6 rounded-sm">
                     <div class="card-body">
                         <h4 class="mb-8 text-2xl text-cyan-900 font-bold">{{ __('Category Details') }}:</h4>
                         <p><strong>{{ __('Name') }}:</strong> {{ $category->name }}</p>
