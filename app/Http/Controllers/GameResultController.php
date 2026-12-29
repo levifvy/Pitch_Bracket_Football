@@ -15,11 +15,7 @@ class GameResultController extends Controller
 
     public function update(Request $request, Game $game)
     {
-        Gate::authorize('manage', $game);
-
-        if (! $game->hasStarted()) {
-            return back()->with('error', 'This game hasn\'t started yet.');
-        }
+        Gate::authorize('save-result', $game);
 
         $rules = ['players' => 'nullable|array', 'players.*' => 'array', 'players.*.played' => 'nullable|boolean'];
         $attributes = [];

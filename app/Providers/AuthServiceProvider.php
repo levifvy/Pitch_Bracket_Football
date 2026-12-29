@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\Game;
 use App\Models\Player;
 use App\Models\Team;
 use App\Models\User;
@@ -37,5 +38,8 @@ class AuthServiceProvider extends ServiceProvider
 
             return $user->is_admin || $owned->user_id === $user->id;
         });
+
+        // Without an organiser nobody else could do it, so any registered user can save the result
+        Gate::define('save-result', fn (User $user, Game $game) => $game->category->user_id === null || $user->can('manage', $game));
     }
 }

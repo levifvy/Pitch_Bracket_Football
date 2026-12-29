@@ -144,29 +144,34 @@ class GameTest extends TestCase
     {
         $game = Game::create($this->gameData(['game_date' => now()->addDay()]));
         $url = route('games.result.update', $game);
-        $this->put($url, $this->resultData())->assertSessionHas('error');
-        $this->assertDatabaseCount('results', 0);
+        $this->put($url, $this->resultData())->assertSessionHas('success');
+        $this->assertTrue($game->refresh()->isPlayed());
+        $this->assertTrue($game->hasStarted());
 
-        $game->update(['game_date' => now()->subDay()]);
-        $this->put($url, $this->resultData());
         $swapped = $this->gameData(['team1_id' => $this->away->id, 'team2_id' => $this->home->id]);
         $this->put(route('games.update', $game), $swapped)->assertSessionHasErrors('category_id');
         $this->put(route('games.update', $game), $this->gameData(['game_date' => now()->addWeek()->format('Y-m-d H:i')]))->assertSessionHasErrors('game_date');
     }
 
-    public function test_the_page_says_why_a_result_cannot_be_saved(): void
+    public function test_the_result_form_is_shown_to_whoever_can_save_it(): void
     {
         $game = Game::create($this->gameData(['game_date' => now()->addDay()]));
         $url = route('games.show', $game);
+        $fields = ['home[goals]', 'home[fouls_commited]', 'home[yellow_cards]', 'away[red_cards]'];
 
-        $this->get($url)->assertSee('Start now')->assertDontSee('home[goals]');
-        $this->post(route('games.start', $game))->assertRedirect($url);
-        $this->get($url)->assertSee('home[goals]')->assertSee('home[yellow_cards]')->assertSee('home[red_cards]')->assertDontSee('Start now');
+        $this->get($url)->assertSee($fields)->assertSee('This game is scheduled for');
         $this->get(route('games.index'))->assertSee('Save result');
 
         $this->actingAs(User::factory()->create());
         $this->get($url)->assertDontSee('home[goals]')->assertSee('Only the organiser of the category Senior or an administrator');
-        $this->post(route('games.start', $game))->assertForbidden();
+
+        // Without an organiser, any user can save the result, but not change or delete the game
+        $this->category->forceFill(['user_id' => null])->save();
+        $this->get($url)->assertSee($fields)->assertDontSee('Edit game');
+        $this->put(route('games.result.update', $game), $this->resultData(['goals' => 3, 'yellow_cards' => 1]))->assertSessionHas('success');
+        $this->assertSame(3, $game->refresh()->goalsOf($this->home->id));
+        $this->delete(route('games.result.destroy', $game))->assertForbidden();
+        $this->delete(route('games.destroy', $game))->assertForbidden();
     }
 
     public function test_results_of_a_game_are_changed_from_the_game(): void

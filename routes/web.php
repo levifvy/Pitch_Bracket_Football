@@ -31,7 +31,6 @@ Route::middleware('auth')->group(function () {
     Route::resource('results', ResultController::class)->except(['index', 'show']);
     Route::get('results/{result}/delete', [ResultController::class, 'delete'])->name('results.delete');
     Route::resource('games', GameController::class);
-    Route::post('games/{game}/start', [GameController::class, 'start'])->name('games.start');
     Route::put('games/{game}/result', [GameResultController::class, 'update'])->name('games.result.update');
     Route::delete('games/{game}/result', [GameResultController::class, 'destroy'])->name('games.result.destroy');
     Route::resource('categories', CategoryController::class);

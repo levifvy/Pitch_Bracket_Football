@@ -107,7 +107,7 @@ En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
 | Quién | Qué puede hacer |
 | --- | --- |
 | Visitante | Consultar equipos y clasificaciones, y buscar equipos y categorías |
-| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, y crear categorías y equipos |
+| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, crear categorías y equipos, y guardar resultados en las categorías sin creador |
 | Creador de una categoría | Organizar sus partidos y guardar sus resultados |
 | Creador de un equipo | Editarlo y gestionar sus jugadores |
 | Administrador | Gestionarlo todo, también lo que no tiene creador |
@@ -138,7 +138,7 @@ Además, la aplicación comprueba que:
 
 - Los dos equipos sean distintos y de la misma categoría.
 - Pasen al menos dos horas entre los partidos de un mismo equipo.
-- El partido haya empezado antes de guardar su resultado.
+- Un partido con resultado no quede en el futuro: al anotar uno que aún no ha empezado, su fecha pasa a ser la actual.
 - Las estadísticas de los jugadores no superen las de su equipo.
 
 ## API de noticias
