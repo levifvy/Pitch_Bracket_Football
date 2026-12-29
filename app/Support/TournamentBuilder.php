@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\Player;
 use App\Models\Team;
 use App\Models\Tournament;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -113,7 +114,7 @@ class TournamentBuilder
             $used = [];
             foreach ($squad as $position) {
                 do {
-                    $name = [fake()->randomElement(self::NAMES), fake()->randomElement(self::SURNAMES) . ' ' . fake()->randomElement(self::SURNAMES)];
+                    $name = [Arr::random(self::NAMES), Arr::random(self::SURNAMES) . ' ' . Arr::random(self::SURNAMES)];
                 } while (isset($used[implode(' ', $name)]));
                 $used[implode(' ', $name)] = true;
                 $rows[] = [
