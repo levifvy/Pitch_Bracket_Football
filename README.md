@@ -1,44 +1,199 @@
 # Pitch_Bracket_Football
 
-Web application for organising football events: categories, teams, players, games and results. Built with Laravel 13, Tailwind CSS and Alpine.js.
+[![Tests](https://github.com/levifvy/Pitch_Bracket_Football/actions/workflows/tests.yml/badge.svg)](https://github.com/levifvy/Pitch_Bracket_Football/actions/workflows/tests.yml)
+![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)
+![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-## What it does
+Aplicación web para organizar competiciones de fútbol: categorías, equipos, jugadores, partidos y resultados. La clasificación se calcula sola a partir de los resultados guardados.
 
-- **Games:** schedule them by category, see them as a grid or as a list, and save the result with a live scoreboard and the statistics of each player.
-- **Results:** overall, by category, by team and by player. Scores are always calculated from the saved results.
-- **Search:** teams, players, games, categories and news from the top bar.
-- **Light and dark theme.**
+La interfaz está en inglés.
 
-## Who can do what
+![Clasificación general de los equipos](docs/img/resultados.jpg)
 
-- Whoever creates a **category** organises it: only they schedule its games and save its results.
-- Whoever registers a **team** manages it and its players.
-- **Administrators** manage everything, including records without a creator.
+## Contenido
 
-To make a registered user an administrator (add `--revoke` to undo it):
+- [Funciones](#funciones)
+- [Tecnologías](#tecnologías)
+- [Instalación](#instalación)
+- [Configuración](#configuración)
+- [Permisos](#permisos)
+- [Puntuación](#puntuación)
+- [API de noticias](#api-de-noticias)
+- [Desarrollo](#desarrollo)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Licencia](#licencia)
 
+## Funciones
+
+- **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
+- **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
+- **Resultados:** clasificación general, por categoría, por equipo y por jugador.
+- **Buscador general:** encuentra equipos, categorías, jugadores, partidos y noticias.
+- **Tema claro u oscuro:** sigue al del sistema hasta que se elige uno.
+- **Diseño adaptable** a móvil, tableta y escritorio.
+
+| Resultado de un partido | Partidos en mosaico, tema oscuro |
+| --- | --- |
+| ![Marcador y estadísticas de un partido](docs/img/partido.jpg) | ![Partidos en mosaico con el tema oscuro](docs/img/partidos-tema-oscuro.jpg) |
+
+## Tecnologías
+
+| Parte | Herramientas |
+| --- | --- |
+| Servidor | PHP 8.4 o posterior, Laravel 13, Laravel Sanctum |
+| Interfaz | Blade, Tailwind CSS 4, Alpine.js, Vite 8 |
+| Base de datos | MySQL 8.4 o SQLite |
+| Calidad | PHPUnit 13, Laravel Pint, GitHub Actions |
+
+## Instalación
+
+Necesitas [PHP 8.4 o posterior](https://www.php.net/downloads), [Composer](https://getcomposer.org/download/) y Git. Los estilos ya están compilados en el repositorio, así que Node.js solo hace falta para modificarlos.
+
+1. Descarga el proyecto e instala las dependencias:
+
+   ```bash
+   git clone https://github.com/levifvy/Pitch_Bracket_Football.git
+   cd Pitch_Bracket_Football
+   composer install
+   ```
+
+2. Crea la configuración y la clave de la aplicación:
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. Configura la base de datos en `.env`, con una de estas dos opciones:
+
+   - **SQLite**, la más sencilla para probar. Cambia `DB_CONNECTION=mysql` por `DB_CONNECTION=sqlite`, borra la línea `DB_DATABASE` y crea el archivo:
+
+     ```bash
+     php -r "touch('database/database.sqlite');"
+     ```
+
+   - **MySQL**. Crea una base de datos vacía y rellena `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`.
+
+4. Crea las tablas y arranca la aplicación:
+
+   ```bash
+   php artisan migrate
+   php artisan serve
+   ```
+
+5. Abre <http://127.0.0.1:8000>, regístrate y, si quieres gestionarlo todo, [hazte administrador](#permisos).
+
+Para empezar con datos de ejemplo, ejecuta `php artisan migrate --seed` en el paso 4. No lo uses en producción: crea usuarios de prueba.
+
+## Configuración
+
+Estas son las variables de `.env` que conviene revisar:
+
+| Variable | Para qué sirve |
+| --- | --- |
+| `APP_URL` | Dirección pública de la aplicación |
+| `APP_TIMEZONE` | Zona horaria de los partidos. Si no se indica, `Europe/Madrid` |
+| `DB_*` | Conexión con la base de datos |
+| `MAIL_*` | Servidor que envía los mensajes del formulario de contacto y los de recuperación de contraseña |
+| `TRUSTED_PROXIES` | IP de los proxies de confianza, si la aplicación está detrás de un balanceador |
+
+La dirección que recibe los mensajes de contacto se define en `app/Http/Controllers/ContactUsController.php`. Cámbiala si despliegas tu propia copia.
+
+En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
+
+## Permisos
+
+| Quién | Qué puede hacer |
+| --- | --- |
+| Visitante | Consultar equipos y clasificaciones, y buscar equipos y categorías |
+| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, y crear categorías y equipos |
+| Creador de una categoría | Organizar sus partidos y guardar sus resultados |
+| Creador de un equipo | Editarlo y gestionar sus jugadores |
+| Administrador | Gestionarlo todo, también lo que no tiene creador |
+
+Para nombrar administrador a un usuario registrado:
+
+```bash
+php artisan user:admin correo@ejemplo.com
 ```
-php artisan user:admin someone@example.com
-```
 
-## Installation
+Añade `--revoke` para quitarle el permiso.
 
-Requires PHP 8.4 or later and Composer.
+## Puntuación
 
-```
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-php artisan serve
-```
+| Suceso | Puntos |
+| --- | ---: |
+| Victoria | +10 |
+| Gol | +5 |
+| Empate | 0 |
+| Falta cometida | −2 |
+| Tarjeta amarilla | −3 |
+| Tarjeta roja | −4 |
+| Derrota | −10 |
 
-`.env.example` is set up for MySQL. For SQLite, set `DB_CONNECTION=sqlite`, remove `DB_DATABASE` and create an empty `database/database.sqlite`.
+La puntuación de un equipo es la suma de sus resultados. Los empates en la tabla se resuelven por número de goles.
 
-The compiled styles are in the repository. Node is only needed to change them (`npm ci` and `npm run build`).
+Además, la aplicación comprueba que:
 
-## Tests
+- Los dos equipos sean distintos y de la misma categoría.
+- Pasen al menos dos horas entre los partidos de un mismo equipo.
+- El partido haya empezado antes de guardar su resultado.
+- Las estadísticas de los jugadores no superen las de su equipo.
 
-```
+## API de noticias
+
+`POST /api/news` publica una noticia. Requiere un token de Laravel Sanctum en la cabecera `Authorization: Bearer <token>`.
+
+| Campo | Obligatorio | Formato |
+| --- | :---: | --- |
+| `title` | Sí | Texto, hasta 255 caracteres |
+| `content` | Sí | Texto |
+| `source` | Sí | Texto, hasta 255 caracteres |
+| `url` | Sí | URL que no se haya publicado antes |
+| `published_at` | No | Fecha |
+
+## Desarrollo
+
+Ejecuta los tests, que usan una base de datos SQLite en memoria:
+
+```bash
 php vendor/bin/phpunit
 ```
+
+GitHub Actions los repite con MySQL 8.4 en PHP 8.4 y 8.6 en cada pull request y en cada cambio de `main`.
+
+Para modificar los estilos o el JavaScript necesitas Node.js:
+
+```bash
+npm ci
+npm run dev
+```
+
+Antes de confirmar los cambios, ejecuta `npm run build` e incluye `public/build` en el commit.
+
+### Cómo contribuir
+
+1. Crea una rama a partir de `main`.
+2. Añade tests para lo que cambies y comprueba que pasan todos.
+3. Abre un pull request que explique qué cambia y por qué.
+
+## Estructura del proyecto
+
+```text
+app/
+├── Console/Commands/    Comando para nombrar administradores
+├── Http/Controllers/    Páginas y validaciones
+├── Models/              Datos, puntuación y clasificación
+└── Providers/           Permisos (AuthServiceProvider)
+database/                Migraciones y datos de ejemplo
+resources/
+├── css/ y js/           Tema, estilos y comportamiento
+└── views/               Plantillas Blade
+routes/                  Rutas de la web y de la API
+tests/                   Tests automáticos
+```
+
+## Licencia
+
+Distribuido bajo la [licencia MIT](https://opensource.org/license/mit).
