@@ -35,3 +35,11 @@ dialog?.addEventListener('close', () => {
     }
     pendingForm = null;
 });
+
+// The saved theme is applied in the page head, before anything is drawn
+document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+    });
+});

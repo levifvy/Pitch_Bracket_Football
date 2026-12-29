@@ -5,7 +5,7 @@
                 @if (str_ends_with($event, 'card'))<span @class(['booking', 'bg-red-600' => $event === 'Red card', 'bg-yellow-400' => $event === 'Yellow card'])></span>@endif
                 {{ $event }}
             </dt>
-            <dd @class(['display text-xl tabular-nums', 'text-pitch-700' => $points[0] === '+', 'text-red-700' => str_starts_with($points, '−'), 'text-gray-600' => $points === '0'])>{{ $points }}</dd>
+            <dd @class(['display text-xl tabular-nums', 'text-success' => $points[0] === '+', 'text-danger' => str_starts_with($points, '−'), 'text-gray-600' => $points === '0'])>{{ $points }}</dd>
         </div>
     @endforeach
 </dl>

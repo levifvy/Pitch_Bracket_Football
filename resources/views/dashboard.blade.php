@@ -9,7 +9,7 @@
         <x-stat label="Users" :value="$usersCount" />
     </dl>
 
-    <h2 class="display mt-12 mb-4 text-3xl text-brand-950">Manage your league</h2>
+    <h2 class="display mt-12 mb-4 text-3xl text-heading">Manage your league</h2>
     <ul class="card divide-y divide-gray-100">
         @foreach ([['Games', 'Schedule matches and save their results', 'games'], ['Teams', 'Register teams and edit their details', 'teams'], ['Players', 'Keep the squads up to date', 'players'], ['Categories', 'Group teams that play each other', 'categories'], ['Results', 'Check the standings or record a result', 'results']] as [$label, $text, $section])
             <li class="flex items-center gap-4 px-5 py-4">

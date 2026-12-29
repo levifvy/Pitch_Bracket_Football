@@ -2,18 +2,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>{{ $title }} · Manager Football Teams</title>
+    <title>{{ $title }} · {{ config('app.name') }}</title>
     @include('layouts.partials.head')
 </head>
-<body class="bg-white font-sans text-gray-900 antialiased">
+<body class="bg-surface font-sans text-gray-900 antialiased">
     <div class="grid min-h-dvh lg:grid-cols-2">
         <div class="flex flex-col px-4 py-6 sm:px-10">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5 self-start text-brand-950">
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5 self-start text-heading">
                 <x-application-logo class="h-9 w-auto" />
-                <span class="display text-2xl">Manager Football Teams</span>
+                <span class="display text-2xl">{{ config('app.name') }}</span>
             </a>
             <main class="m-auto w-full max-w-sm py-12">
-                <h1 class="display text-4xl text-brand-950">{{ $title }}</h1>
+                <h1 class="display text-4xl text-heading">{{ $title }}</h1>
                 @if ($description)
                     <p class="mt-2 text-gray-600">{{ $description }}</p>
                 @endif

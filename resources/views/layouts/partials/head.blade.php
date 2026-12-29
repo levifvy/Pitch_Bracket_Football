@@ -7,4 +7,11 @@
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link href="https://fonts.bunny.net/css?family=barlow-condensed:600,700|figtree:400,500,600&display=swap" rel="stylesheet">
 
+{{-- Runs before the first paint, so a dark page never flashes white --}}
+<script>
+    if ((localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+</script>
+
 @vite(['resources/css/app.css', 'resources/js/app.js'])

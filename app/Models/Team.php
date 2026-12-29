@@ -2,101 +2,102 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOwner;
+use App\Models\Concerns\Searchable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Game;
-use App\Models\Category;
-use App\Models\Player;
-use App\Models\Result;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Team extends Model
 {
-    use HasFactory;
+    use HasFactory, HasOwner, Searchable;
 
-    protected $fillable = [
-        'name',
-        'slug',
-        'category_id',
-        'description',
-        'goals',
-        'fouls_commited',
-        'fouls_received',
-        'red_cards',
-        'yellow_cards',
-        'match_results',
-        'score',
-    ];
-    
-    //  protected $guarded = [];
+    public const SEARCHABLE = ['name'];
 
-    public function getRouteKeyName()
+    private const TOTALS = ['goals', 'fouls_commited', 'fouls_received', 'red_cards', 'yellow_cards', 'match_results', 'score'];
+
+    protected $fillable = ['name', 'slug', 'category_id', 'description'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Team $team) {
+            $team->slug ??= self::uniqueSlug($team->name);
+        });
+
+        // Deleted one by one so that the rivals' totals are recalculated
+        static::deleting(fn (Team $team) => $team->games()->get()->each->delete());
+    }
+
+    public static function uniqueSlug(string $name): string
+    {
+        $base = $slug = Str::slug($name) ?: 'team';
+
+        // "create" would be hidden behind the teams/create page
+        for ($i = 2; $slug === 'create' || self::where('slug', $slug)->exists(); $i++) {
+            $slug = "$base-$i";
+        }
+
+        return $slug;
+    }
+
+    public function getRouteKeyName(): string
     {
         return 'slug';
     }
 
-    public function games()
-    {
-        return $this->hasMany(Game::class);
-    }
-
-    public function category()
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function players()
+    public function players(): HasMany
     {
         return $this->hasMany(Player::class);
     }
 
-    /**
-     * Get the results associated with the team.
-     */
-    public function incrementStats($goals, $foulsCommited, $foulsReceived, $redCards, $yellowCards)
+    public function results(): HasMany
     {
-        $this->goals += $goals;
-        $this->fouls_commited += $foulsCommited;
-        $this->fouls_received += $foulsReceived;
-        $this->red_cards += $redCards;
-        $this->yellow_cards += $yellowCards;
-        $this->match_results = $this->calculateMatchResult();
-        $this->score = $this->calculateScore();
+        return $this->hasMany(Result::class);
+    }
+
+    /**
+     * Games played at home or away. It's a query, not a relation: a team is in either of two columns.
+     */
+    public function games(): Builder
+    {
+        return Game::where(fn ($query) => $query->where('team1_id', $this->id)->orWhere('team2_id', $this->id));
+    }
+
+    public function recalculate(): void
+    {
+        foreach (self::TOTALS as $column) {
+            $this->$column = (int) $this->results()->sum($column);
+        }
         $this->save();
     }
 
-    private function calculateMatchResult()
+    /**
+     * Adds played, wins, draws, losses and goals_against to each team. Results without the rival's
+     * goals, such as the carried over totals, don't say how the match ended.
+     */
+    public function scopeWithRecord(Builder $query): void
     {
-        $opponentGoals = $this->getOpponentGoals();
-        if ($this->goals > $opponentGoals) {
-            return 1; // Team wins
-        } elseif ($this->goals < $opponentGoals) {
-            return -1; // Team loses
-        } else {
-            return 0; // Draw
-        }
+        $results = fn (?int $outcome = null) => fn ($query) => $query->whereNotNull('goals_against')
+            ->when($outcome !== null, fn ($query) => $query->where('match_results', $outcome));
+
+        $query->withCount([
+            'results as played' => $results(),
+            'results as wins' => $results(1),
+            'results as draws' => $results(0),
+            'results as losses' => $results(-1),
+        ])->withSum('results as goals_against', 'goals_against');
     }
 
-    private function calculateScore()
+    public function scopeRanked(Builder $query): void
     {
-        return ($this->goals * 5) - ($this->fouls_commited * 2) - ($this->red_cards * 4) - ($this->yellow_cards * 3) + ($this->match_results * 10);
+        $query->orderByDesc('score')->orderByDesc('goals')->orderBy('name');
     }
-
-    private function getOpponentGoals()
-    {
-        $game = Game::where('team_id1', $this->id)
-                ->orWhere('team_id2', $this->id)
-                ->first();
-
-    if ($game) {
-        if ($game->team_id1 === $this->id) {
-            return $game->team2_goals;
-        } else {
-            return $game->team1_goals;
-        }
-    }
-
-    return 0;
-    }
-    
-
 }

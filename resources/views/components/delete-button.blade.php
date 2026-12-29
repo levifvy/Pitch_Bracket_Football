@@ -6,6 +6,6 @@
     @if ($icon)
         <button type="submit" class="btn-icon btn-icon-danger" title="{{ $label }}" aria-label="{{ $label }}"><x-icon name="trash" /></button>
     @else
-        <button type="submit" class="btn btn-secondary text-red-700 hover:bg-red-50">{{ $label }}</button>
+        <button type="submit" class="btn btn-secondary text-danger hover:bg-danger-tint">{{ $label }}</button>
     @endif
 </form>

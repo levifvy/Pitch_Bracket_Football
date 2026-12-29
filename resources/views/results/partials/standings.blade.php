@@ -1,0 +1,45 @@
+{{-- Needs $teams with their record (Team::withRecord) and $first, the position of the first one --}}
+<div class="card relative overflow-x-auto">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col" class="num w-12">#</th>
+                <th scope="col">Team</th>
+                <th scope="col" class="num"><abbr title="Games played" class="no-underline">P</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="Won" class="no-underline">W</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="Drawn" class="no-underline">D</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="Lost" class="no-underline">L</abbr></th>
+                <th scope="col" class="num max-sm:hidden">Goals</th>
+                <th scope="col" class="num max-md:hidden">Against</th>
+                <th scope="col" class="num max-lg:hidden">Fouls</th>
+                <th scope="col" class="num max-sm:hidden">Cards</th>
+                <th scope="col" class="num">Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($teams as $team)
+                <tr>
+                    <td class="num display text-xl text-accent">{{ $first + $loop->index }}</td>
+                    <td>
+                        <a href="{{ route('teams.show', $team) }}" class="flex items-center gap-3">
+                            <x-crest :name="$team->name" class="max-sm:hidden" />
+                            <span class="min-w-0">
+                                <span class="block font-semibold text-gray-900">{{ $team->name }}</span>
+                                <span class="block text-xs text-gray-600">{{ $team->category->name }}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td class="num">{{ $team->played }}</td>
+                    <td class="num max-md:hidden">{{ $team->wins }}</td>
+                    <td class="num max-md:hidden">{{ $team->draws }}</td>
+                    <td class="num max-md:hidden">{{ $team->losses }}</td>
+                    <td class="num max-sm:hidden">{{ $team->goals }}</td>
+                    <td class="num max-md:hidden">{{ $team->goals_against ?? 0 }}</td>
+                    <td class="num max-lg:hidden">{{ $team->fouls_commited }}</td>
+                    <td class="num whitespace-nowrap max-sm:hidden"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></td>
+                    <td class="num display text-2xl text-heading">{{ $team->score }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>

@@ -1,6 +1,6 @@
 <section>
     <header>
-        <h2 class="display text-2xl text-brand-950">
+        <h2 class="display text-2xl text-heading">
             {{ __('Profile Information') }}
         </h2>
 

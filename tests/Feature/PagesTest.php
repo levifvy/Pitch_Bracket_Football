@@ -19,14 +19,17 @@ class PagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     /**
      * Creates one record of each model and returns the value of every URL placeholder.
      * IDs can't be hardcoded: MySQL doesn't reset AUTO_INCREMENT when a test is rolled back.
      */
     private function seedData(): array
     {
-        $category = Category::create(['name' => 'Senior']);
-        [$team1, $team2] = collect(['uno', 'dos'])->map(fn ($name) => Team::create([
+        $this->user = User::factory()->create();
+        $category = Category::createFor($this->user, ['name' => 'Senior']);
+        [$team1, $team2] = collect(['uno', 'dos'])->map(fn ($name) => Team::createFor($this->user, [
             'name' => $name,
             'slug' => $name,
             'category_id' => $category->id,
@@ -59,7 +62,7 @@ class PagesTest extends TestCase
 
     public static function publicPages(): array
     {
-        return self::pages(['/', '/sites', '/about', '/rules', '/contactUs', '/all', '/teams', '/teams/uno', '/results', '/results/list', '/results/{result}']);
+        return self::pages(['/', '/sites', '/about', '/rules', '/contactUs', '/teams', '/search', '/search?q=uno', '/teams/uno', '/results', '/results/list', '/results/categories', '/results/{result}']);
     }
 
     public static function privatePages(): array
@@ -67,8 +70,8 @@ class PagesTest extends TestCase
         return self::pages([
             '/dashboard', '/profile', '/news', '/news/{news}',
             '/teams/create', '/teams/uno/edit',
-            '/results/create', '/results/{result}/edit', '/results/{result}/delete',
-            '/games', '/games/create', '/games/{game}', '/games/{game}/edit',
+            '/results/players', '/results/create', '/results/{result}/edit', '/results/{result}/delete',
+            '/games', '/games?view=list', '/games/create', '/games/{game}', '/games/{game}/edit',
             '/categories', '/categories/create', '/categories/{category}', '/categories/{category}/edit',
             '/players', '/players/create', '/players/{player}', '/players/{player}/edit',
         ]);
@@ -93,7 +96,12 @@ class PagesTest extends TestCase
         $url = strtr($url, $this->seedData());
 
         $this->get($url)->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create())->get($url)->assertOk();
+        $this->actingAs($this->user)->get($url)->assertOk();
+    }
+
+    public function test_the_name_of_the_application_is_displayed(): void
+    {
+        $this->get('/')->assertSee('Home · Pitch_Bracket_Football')->assertDontSee('Manager Football Teams');
     }
 
     public function test_contact_form_sends_the_email(): void

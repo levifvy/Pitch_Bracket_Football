@@ -42,7 +42,7 @@ class TeamAccessTest extends TestCase
         $this->get(route('teams.edit', $team))->assertRedirect(route('login'));
         $this->put(route('teams.update', $team), ['name' => 'Otro'])->assertRedirect(route('login'));
         $this->delete(route('teams.destroy', $team))->assertRedirect(route('login'));
-        $this->post(route('teams.storeResults'), [])->assertRedirect(route('login'));
+        $this->put('/games/1/result', [])->assertRedirect(route('login'));
         $this->post(route('results.store'), [])->assertRedirect(route('login'));
 
         $this->assertDatabaseHas('teams', ['id' => $team->id, 'name' => 'Equipo Uno']);

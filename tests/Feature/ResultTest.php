@@ -13,16 +13,19 @@ class ResultTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     private Team $team;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->team = Team::create([
+        $this->user = User::factory()->create();
+        $this->team = Team::createFor($this->user, [
             'name' => 'Equipo Uno',
             'slug' => 'equipo-uno',
-            'category_id' => Category::create(['name' => 'Senior'])->id,
+            'category_id' => Category::createFor($this->user, ['name' => 'Senior'])->id,
             'description' => 'Equipo de prueba',
         ]);
     }
@@ -42,7 +45,7 @@ class ResultTest extends TestCase
 
     public function test_users_can_create_results(): void
     {
-        $response = $this->actingAs(User::factory()->create())->post(route('results.store'), $this->data());
+        $response = $this->actingAs($this->user)->post(route('results.store'), $this->data());
 
         $result = Result::sole();
         $response->assertRedirect(route('results.show', $result));
@@ -53,8 +56,8 @@ class ResultTest extends TestCase
 
     public function test_invalid_results_are_rejected(): void
     {
-        $otherCategory = Category::create(['name' => 'Junior']);
-        $this->actingAs(User::factory()->create());
+        $otherCategory = Category::createFor($this->user, ['name' => 'Junior']);
+        $this->actingAs($this->user);
 
         $this->post(route('results.store'), [])->assertSessionHasErrors(['category_id', 'team_id', 'goals']);
         $this->post(route('results.store'), $this->data(['goals' => -1]))->assertSessionHasErrors('goals');
@@ -66,9 +69,9 @@ class ResultTest extends TestCase
     public function test_users_can_update_results(): void
     {
         $result = Result::create($this->data(['match_results' => 1]));
-        $category = Category::create(['name' => 'Junior']);
+        $category = Category::createFor($this->user, ['name' => 'Junior']);
         $team = Team::create(['name' => 'Equipo Dos', 'slug' => 'equipo-dos', 'category_id' => $category->id]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->user);
 
         $this->get(route('results.edit', $result))->assertOk()->assertSee('name="yellow_cards"', false);
         $this->put(route('results.update', $result), $this->data(['goals' => -1]))->assertSessionHasErrors('goals');
@@ -90,7 +93,7 @@ class ResultTest extends TestCase
             ->assertSee(route('results.show', $result))
             ->assertDontSee(route('results.edit', $result));
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->user)
             ->get(route('results.list'))
             ->assertSee(route('results.edit', $result))
             ->assertSee(route('results.delete', $result));
@@ -100,7 +103,7 @@ class ResultTest extends TestCase
     {
         $result = Result::create($this->data());
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->user)
             ->delete(route('results.destroy', $result))
             ->assertRedirect(route('results.list'));
 

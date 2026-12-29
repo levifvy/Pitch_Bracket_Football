@@ -25,6 +25,6 @@ $shared = $attributes->merge([
         <p class="mt-1.5 text-sm text-gray-500">{{ $hint }}</p>
     @endif
     @error($name)
-        <p id="{{ $name }}-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+        <p id="{{ $name }}-error" class="mt-1.5 text-sm text-danger">{{ $message }}</p>
     @enderror
 </div>

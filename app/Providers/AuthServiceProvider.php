@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
-// use Illuminate\Support\Facades\Gate;
+use App\Models\Category;
+use App\Models\Player;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AuthServiceProvider extends ServiceProvider
@@ -21,6 +26,16 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Categories and teams belong to whoever created them. A category's owner runs its games and
+        // results, and a team's owner runs its players. Administrators manage everything.
+        Gate::define('manage', function (User $user, Model $model) {
+            $owned = match (true) {
+                $model instanceof Category, $model instanceof Team => $model,
+                $model instanceof Player => $model->team,
+                default => $model->category,
+            };
+
+            return $user->is_admin || $owned->user_id === $user->id;
+        });
     }
 }

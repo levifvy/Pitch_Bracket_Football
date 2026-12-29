@@ -2,115 +2,87 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Models\Player;
 use App\Models\Team;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class PlayerController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index(){
-        $players = Player::with('team.category')->get();
-        $categories = DB::table('categories')->get();
-        $teams = DB::table('teams')->get();
-        return view('players.index', compact('players','categories','teams'));
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
+    public function index(Request $request)
     {
-        $teams = Team::with('category')->orderBy('name')->get();
+        $filters = $request->validate(['q' => 'nullable|string|max:100', 'team' => 'nullable|integer']);
+        $players = Player::with('team.category')
+            ->search($filters['q'] ?? null)
+            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id))
+            ->orderBy('name')->orderBy('last_name')
+            ->paginate(25)
+            ->withQueryString();
+        $teams = Team::orderBy('name')->get();
 
-        return view('players.create', compact('teams'));
+        return view('players.index', compact('players', 'teams'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
+    public function create(Request $request)
+    {
+        return view('players.create', ['teams' => $this->teams($request)]);
+    }
+
     public function store(Request $request)
     {
-        $validatedData = $request->validate([
-            'name' => 'required|string',
-            'last_name' => 'required|string',
-            'age' => 'required|integer',
-            'position' => 'required|string',
-            'nif' => 'required|unique:players|string',
-            'team_id' => 'required|exists:teams,id',
-        ]);
+        $player = Player::create($this->validated($request));
 
-        Player::create($validatedData);
-
-        return redirect()->route('players.index')->with('success', 'Player created successfully.');
+        return redirect()->route('players.show', $player)->with('success', 'Player created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Player  $player
-     * @return \Illuminate\Http\Response
-     */
     public function show(Player $player)
     {
-        return view('players.show', compact('player'));
+        $player->load('team.category');
+        $stats = $player->stats()->with(['game.team1', 'game.team2', 'game.results', 'team'])->latest('game_id')->get();
+
+        return view('players.show', compact('player', 'stats'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Player  $player
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(Player $player)
+    public function edit(Request $request, Player $player)
     {
-        $teams = Team::with('category')->orderBy('name')->get();
-        return view('players.edit', compact('player', 'teams'));
+        Gate::authorize('manage', $player);
+
+        return view('players.edit', ['player' => $player, 'teams' => $this->teams($request)]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Player  $player
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, Player $player)
     {
-        $validatedData = $request->validate([
-            'name' => 'required|string',
-            'last_name' => 'required|string',
-            'age' => 'required|integer',
-            'position' => 'required|string',
-            'nif' => 'required|string|unique:players,nif,' . $player->id,
-            'team_id' => 'required|exists:teams,id',
-        ]);
+        Gate::authorize('manage', $player);
+        $player->update($this->validated($request, $player));
 
-        $player->update($validatedData);
-
-        return redirect()->route('players.index')->with('success', 'Player updated successfully.');
+        return redirect()->route('players.show', $player)->with('success', 'Player updated successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Player  $player
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(Player $player)
     {
+        Gate::authorize('manage', $player);
         $player->delete();
 
         return redirect()->route('players.index')->with('success', 'Player deleted successfully.');
+    }
+
+    private function teams(Request $request)
+    {
+        return Team::managedBy($request->user())->with('category')->orderBy('name')->get();
+    }
+
+    private function validated(Request $request, ?Player $player = null): array
+    {
+        $request->merge(['nif' => is_string($request->nif) ? strtoupper($request->nif) : $request->nif]);
+
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'age' => 'required|integer|between:4,99',
+            'position' => ['required', Rule::in(Player::POSITIONS)],
+            'nif' => ['required', 'string', 'max:20', Rule::unique('players')->ignore($player)],
+            'team_id' => ['required', Rule::in($this->teams($request)->modelKeys())],
+        ], ['team_id.in' => 'Choose one of the teams you manage.']);
     }
 }

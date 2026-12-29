@@ -3,7 +3,7 @@
 @section('title', 'Explore')
 
 @section('content')
-    <x-page-header title="Explore" description="Everything you can do in Manager Football Teams." />
+    <x-page-header title="Explore" :description="'Everything you can do in ' . config('app.name') . '.'" />
 
     @php
     $cards = [
@@ -22,7 +22,7 @@
                 <a href="{{ route($route) }}" class="card group block h-full overflow-hidden transition-shadow hover:shadow-md">
                     <img src="{{ asset("img/$image") }}" alt="" class="aspect-video w-full object-cover" loading="lazy">
                     <div class="p-5">
-                        <h2 class="display text-2xl text-brand-950 group-hover:text-brand-600">{{ $title }}</h2>
+                        <h2 class="display text-2xl text-heading group-hover:text-accent">{{ $title }}</h2>
                         <p class="mt-1 text-gray-600">{{ $text }}</p>
                     </div>
                 </a>

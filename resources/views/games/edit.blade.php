@@ -4,12 +4,12 @@
 
 @section('content')
     <div class="mx-auto max-w-2xl">
-        <x-page-header title="Edit game" :back="route('games.index')" back-label="Games" />
+        <x-page-header title="Edit game" :back="route('games.show', $game)" back-label="Match" />
         <form action="{{ route('games.update', $game->id) }}" method="POST" class="card space-y-5 p-6 sm:p-8">
             @method('PUT')
             @include('games.partials.form')
             <div class="flex justify-end gap-2 pt-2">
-                <a href="{{ route('games.index') }}" class="btn btn-secondary">Cancel</a>
+                <a href="{{ route('games.show', $game) }}" class="btn btn-secondary">Cancel</a>
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>

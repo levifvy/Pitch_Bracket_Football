@@ -3,35 +3,76 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * What one team did in one match. Team totals are always the sum of their results.
+ */
 class Result extends Model
 {
+    /** Points that each event adds to the score. match_results is 1 (win), 0 (draw) or -1 (loss) */
+    public const POINTS = [
+        'goals' => 5,
+        'fouls_commited' => -2,
+        'yellow_cards' => -3,
+        'red_cards' => -4,
+        'match_results' => 10,
+    ];
+
     protected $fillable = [
         'category_id',
         'team_id',
+        'game_id',
         'goals',
+        'goals_against',
         'fouls_commited',
         'fouls_received',
         'red_cards',
         'yellow_cards',
         'match_results',
-        'score',
     ];
 
-    /**
-     * Get the category associated with the result.
-     */
-    public function category()
+    protected $casts = ['carried_over' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Result $result) {
+            if ($result->goals_against !== null) {
+                $result->match_results = (int) $result->goals <=> (int) $result->goals_against;
+            } elseif ($result->getOriginal('goals_against') !== null) {
+                $result->match_results = 0;
+            }
+
+            $result->score = collect(self::POINTS)->map(fn ($points, $stat) => $points * (int) $result->$stat)->sum();
+        });
+
+        static::saved(function (Result $result) {
+            // The original values are still available here, before Eloquent syncs them
+            foreach (array_unique(array_filter([$result->team_id, $result->getOriginal('team_id')])) as $id) {
+                Team::find($id)?->recalculate();
+            }
+        });
+
+        static::deleted(fn (Result $result) => Team::find($result->team_id)?->recalculate());
+    }
+
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    /**
-     * Get the team associated with the result.
-     */
-    public function team()
+    public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
-    }    
-}
+    }
 
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
+
+    public function rival(): ?Team
+    {
+        return $this->game?->team1_id === $this->team_id ? $this->game?->team2 : $this->game?->team1;
+    }
+}

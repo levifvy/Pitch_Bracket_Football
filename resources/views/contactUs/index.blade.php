@@ -17,7 +17,7 @@
 
         <section class="card flex flex-col overflow-hidden">
             <div class="p-6">
-                <h2 class="display text-2xl text-brand-950">Find our office</h2>
+                <h2 class="display text-2xl text-heading">Find our office</h2>
                 <p class="mt-1 text-gray-700">Instituto público Puig Castellar, Santa Coloma de Gramenet, Barcelona</p>
             </div>
             {{-- isolate keeps Leaflet's layers under the sticky header --}}
