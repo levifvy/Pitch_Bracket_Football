@@ -17,5 +17,7 @@
     @foreach (['goals' => 'Goals', 'fouls_commited' => 'Fouls committed', 'fouls_received' => 'Fouls received', 'yellow_cards' => 'Yellow cards', 'red_cards' => 'Red cards'] as $field => $label)
         <x-field :name="$field" :label="$label" type="number" min="0" inputmode="numeric" :value="$result?->$field ?? 0" required />
     @endforeach
-    <x-field name="goals_against" label="Goals against" type="number" min="0" inputmode="numeric" :value="$result?->goals_against" hint="Decides who won." />
+    @unless ($result?->carried_over)
+        <x-field name="goals_against" label="Goals against" type="number" min="0" inputmode="numeric" :value="$result?->goals_against" hint="Decides who won." required />
+    @endunless
 </div>

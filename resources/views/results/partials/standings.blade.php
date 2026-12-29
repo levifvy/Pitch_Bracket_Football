@@ -10,8 +10,8 @@
                 <th scope="col" class="num max-md:hidden"><abbr title="Drawn" class="no-underline">D</abbr></th>
                 <th scope="col" class="num max-md:hidden"><abbr title="Lost" class="no-underline">L</abbr></th>
                 <th scope="col" class="num max-sm:hidden">Goals</th>
-                <th scope="col" class="num max-md:hidden">Against</th>
-                <th scope="col" class="num max-lg:hidden">Fouls</th>
+                <th scope="col" class="num max-md:hidden"><abbr title="Goals against" class="no-underline">Against</abbr></th>
+                <th scope="col" class="num max-lg:hidden"><abbr title="Fouls committed" class="no-underline">Fouls</abbr></th>
                 <th scope="col" class="num max-sm:hidden">Cards</th>
                 <th scope="col" class="num">Score</th>
             </tr>
@@ -29,12 +29,12 @@
                             </span>
                         </a>
                     </td>
-                    <td class="num">{{ $team->played }}</td>
+                    <td class="num">{{ $team->played }}{{ $team->incomplete ? '*' : '' }}</td>
                     <td class="num max-md:hidden">{{ $team->wins }}</td>
                     <td class="num max-md:hidden">{{ $team->draws }}</td>
                     <td class="num max-md:hidden">{{ $team->losses }}</td>
                     <td class="num max-sm:hidden">{{ $team->goals }}</td>
-                    <td class="num max-md:hidden">{{ $team->goals_against ?? 0 }}</td>
+                    <td class="num max-md:hidden">{{ $team->goals_against ?? '–' }}</td>
                     <td class="num max-lg:hidden">{{ $team->fouls_commited }}</td>
                     <td class="num whitespace-nowrap max-sm:hidden"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></td>
                     <td class="num display text-2xl text-heading">{{ $team->score }}</td>
@@ -43,3 +43,4 @@
         </tbody>
     </table>
 </div>
+@if ($teams->contains('incomplete', true))@include('results.partials.incomplete')@endif

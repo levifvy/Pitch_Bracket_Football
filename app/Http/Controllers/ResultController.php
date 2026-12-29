@@ -102,7 +102,7 @@ class ResultController extends Controller
             return $redirect;
         }
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $result);
         DB::transaction(fn () => $result->update($data));
 
         return redirect()->route('results.show', $result)->with('success', 'Result updated successfully.');
@@ -143,7 +143,7 @@ class ResultController extends Controller
         return compact('categories', 'teams');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Result $result = null): array
     {
         $number = 'required|integer|between:0,9999';
 
@@ -152,7 +152,8 @@ class ResultController extends Controller
             // The team must belong to the selected category
             'team_id' => ['required', 'integer', Rule::exists('teams', 'id')->where('category_id', $request->integer('category_id'))],
             'goals' => $number,
-            'goals_against' => 'nullable|integer|between:0,9999',
+            // Without it nobody knows who won. The carried over totals add up several matches, so they never have it
+            'goals_against' => $result?->carried_over ? 'exclude' : $number,
             'fouls_commited' => $number,
             'fouls_received' => $number,
             'red_cards' => $number,

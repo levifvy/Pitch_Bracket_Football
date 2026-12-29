@@ -31,7 +31,7 @@ class CategoryController extends Controller
 
     public function show(Category $category)
     {
-        $teams = $category->teams()->with('category')->ranked()->get();
+        $teams = $category->teams()->with('category')->withRecord()->ranked()->get();
 
         return view('categories.show', compact('category', 'teams'));
     }

@@ -125,6 +125,7 @@ class PermissionTest extends TestCase
         $this->game->recordResult(['goals' => 1], ['goals' => 0]);
 
         $this->get(route('results.categories', ['category' => $other->id]))->assertSee('Pequeños')->assertDontSee(route('teams.show', $this->team));
-        $this->get(route('results.list', ['team' => $this->team->id]))->assertOk()->assertSee('1 - 0')->assertDontSee('0 - 1');
+        $result = $this->get(route('results.list', ['team' => $this->team->id]))->assertOk()->viewData('results')->sole();
+        $this->assertSame([$this->team->id, 'Won', 1, 0], [$result->team_id, $result->outcome(), $result->goals, $result->goals_against]);
     }
 }
