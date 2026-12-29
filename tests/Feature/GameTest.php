@@ -154,6 +154,21 @@ class GameTest extends TestCase
         $this->put(route('games.update', $game), $this->gameData(['game_date' => now()->addWeek()->format('Y-m-d H:i')]))->assertSessionHasErrors('game_date');
     }
 
+    public function test_the_page_says_why_a_result_cannot_be_saved(): void
+    {
+        $game = Game::create($this->gameData(['game_date' => now()->addDay()]));
+        $url = route('games.show', $game);
+
+        $this->get($url)->assertSee('Start now')->assertDontSee('home[goals]');
+        $this->post(route('games.start', $game))->assertRedirect($url);
+        $this->get($url)->assertSee('home[goals]')->assertSee('home[yellow_cards]')->assertSee('home[red_cards]')->assertDontSee('Start now');
+        $this->get(route('games.index'))->assertSee('Save result');
+
+        $this->actingAs(User::factory()->create());
+        $this->get($url)->assertDontSee('home[goals]')->assertSee('Only the organiser of the category Senior or an administrator');
+        $this->post(route('games.start', $game))->assertForbidden();
+    }
+
     public function test_results_of_a_game_are_changed_from_the_game(): void
     {
         $game = Game::create($this->gameData());
