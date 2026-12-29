@@ -33,7 +33,7 @@ class GameController extends Controller
 
         $games = Game::with(['team1', 'team2', 'category', 'results'])
             ->status($filters['status'] ?? null)
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->where('category_id', $id), fn ($query) => $query->outsideEvents())
             ->orderBy('game_date', ($filters['status'] ?? null) === 'upcoming' ? 'asc' : 'desc')
             ->paginate(20)
             ->withQueryString();

@@ -16,7 +16,7 @@ class ResultController extends Controller
     /** Overall standings */
     public function index()
     {
-        $teams = Team::with('category')->withRecord()->ranked()->paginate(50);
+        $teams = Team::with('category')->outsideEvents()->withRecord()->ranked()->paginate(50);
 
         return view('results.index', compact('teams'));
     }
@@ -28,7 +28,7 @@ class ResultController extends Controller
         $categories = Category::orderBy('name')->get();
         $tables = Category::with(['teams' => fn ($query) => $query->withRecord()->ranked()])
             ->has('teams')
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereKey($id))
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereKey($id), fn ($query) => $query->outsideEvents())
             ->orderBy('name')
             ->get();
 
@@ -40,11 +40,11 @@ class ResultController extends Controller
     {
         $filters = $request->validate(['team' => 'nullable|integer']);
         $results = Result::with(['team', 'category', 'game.team1', 'game.team2'])
-            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id))
+            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id), fn ($query) => $query->outsideEvents())
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
-        $teams = Team::orderBy('name')->get();
+        $teams = Team::outsideEvents()->orWhere('id', $filters['team'] ?? 0)->orderBy('name')->get();
         $selected = isset($filters['team']) ? Team::with('category')->withRecord()->find($filters['team']) : null;
 
         return view('results.list', compact('results', 'teams', 'selected'));
@@ -56,7 +56,7 @@ class ResultController extends Controller
         $filters = $request->validate(['category' => 'nullable|integer', 'position' => ['nullable', Rule::in(Player::POSITIONS)]]);
         $players = Player::with('team.category')
             ->withMerit()->ranked()
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereRelation('team', 'category_id', $id))
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereRelation('team', 'category_id', $id), fn ($query) => $query->outsideEvents())
             ->when($filters['position'] ?? null, fn ($query, $position) => $query->where('position', $position))
             ->paginate(25)
             ->withQueryString();

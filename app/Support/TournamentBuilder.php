@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Category;
+use App\Models\Game;
+use App\Models\Player;
+use App\Models\Team;
+use App\Models\Tournament;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Fills the championships of an event: fictional teams and players, and the calendar.
+ */
+class TournamentBuilder
+{
+    public const MIN_TEAMS = 6;
+
+    public const MAX_TEAMS = 10;
+
+    /** The three championships that a new event suggests */
+    public const LEVELS = ['Básica' => 7, 'Regular' => 11, 'Profesional' => 11];
+
+    private const KICK_OFFS = ['12:00', '16:15', '18:30', '20:45', '10:00'];
+
+    private const PREFIXES = [
+        'Básica' => ['Peña', 'Rayo', 'Racing', 'Juventud', 'Escuela'],
+        'Regular' => ['UD', 'CD', 'Unión', 'Cultural', 'Sporting'],
+        'Profesional' => ['Real', 'Atlético', 'Deportivo', 'Athletic', 'Real Club'],
+    ];
+
+    private const PLACES = [
+        'Castellana', 'Manzanares', 'Guadalquivir', 'Montjuïc', 'Turia', 'Nervión', 'Triana', 'Albaicín', 'Sardinero', 'Pisuerga',
+        'Moncayo', 'Alcarria', 'Cantábrico', 'Almudena', 'Vallehermoso', 'Pilarica', 'Malvarrosa', 'Zurriola', 'Campo Grande', 'La Mancha',
+        'Costa Brava', 'Finisterre', 'Sierra Nevada', 'Doñana', 'Ordesa', 'Teide', 'Tramuntana', 'Albufera', 'Somontano', 'La Rioja',
+    ];
+
+    private const NAMES = [
+        'Álvaro', 'Hugo', 'Mateo', 'Pablo', 'Adrián', 'Diego', 'Javier', 'Sergio', 'Marcos', 'Iker', 'Unai', 'Pau', 'Jordi', 'Rubén', 'Iván',
+        'Raúl', 'Óscar', 'Gonzalo', 'Nicolás', 'Samuel', 'Bruno', 'Izan', 'Aitor', 'Víctor', 'Tomás', 'Lucía', 'Marta', 'Paula', 'Carla', 'Irene',
+        'Alba', 'Nerea', 'Laia', 'Ainhoa', 'Noa', 'Claudia', 'Sara', 'Elena', 'Aitana', 'Rocío',
+    ];
+
+    private const SURNAMES = [
+        'García', 'Martínez', 'López', 'Sánchez', 'Pérez', 'Gómez', 'Ruiz', 'Hernández', 'Jiménez', 'Díaz', 'Moreno', 'Álvarez', 'Romero', 'Navarro',
+        'Torres', 'Domínguez', 'Vázquez', 'Ramos', 'Gil', 'Serrano', 'Molina', 'Blanco', 'Suárez', 'Castro', 'Ortega', 'Delgado', 'Ortiz', 'Marín',
+        'Iglesias', 'Medina', 'Garrido', 'Cortés', 'Castillo', 'Santos', 'Lozano', 'Guerrero', 'Cano', 'Prieto', 'Méndez', 'Cruz',
+    ];
+
+    /** Line-ups by number of players. The substitutes repeat positions from the end, plus a goalkeeper */
+    private const LINE_UPS = [
+        5 => ['GK', 'CB', 'LW', 'RW', 'ST'],
+        6 => ['GK', 'CB', 'CB', 'CM', 'CM', 'ST'],
+        7 => ['GK', 'LB', 'CB', 'RB', 'CM', 'CAM', 'ST'],
+        8 => ['GK', 'LB', 'CB', 'RB', 'LW', 'CM', 'RW', 'ST'],
+        11 => ['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'ST', 'RW'],
+    ];
+
+    /** @return array<int, string> Names that no team has yet */
+    public static function suggestTeams(string $level, int $count = self::MIN_TEAMS): array
+    {
+        $taken = Team::pluck('name')->map(self::key(...))->flip();
+        $names = [];
+        foreach (self::PREFIXES[$level] ?? array_merge(...array_values(self::PREFIXES)) as $prefix) {
+            foreach (self::PLACES as $place) {
+                $names[] = "$prefix $place";
+            }
+        }
+
+        return collect($names)->reject(fn ($name) => $taken->has(self::key($name)))->shuffle()->take($count)->values()->all();
+    }
+
+    /** Databases such as MySQL take "Peña" and "pena" for the same name */
+    public static function key(string $name): string
+    {
+        return Str::lower(Str::ascii($name));
+    }
+
+    /**
+     * @param  array{name: string, players_per_team: int, legs: int, teams: array<int, string>}  $settings
+     */
+    public function addChampionship(Tournament $tournament, array $settings, ?Carbon $start): Category
+    {
+        $category = new Category(['name' => "$tournament->name: $settings[name]"]);
+        $category->forceFill([
+            'tournament_id' => $tournament->id,
+            'user_id' => $tournament->user_id,
+            'players_per_team' => $settings['players_per_team'],
+        ])->save();
+
+        $teams = collect($settings['teams'])->map(function ($name) use ($category, $tournament) {
+            $team = new Team(['name' => $name, 'category_id' => $category->id, 'description' => "Fictional team of $tournament->name."]);
+            $team->forceFill(['user_id' => $tournament->user_id, 'strength' => random_int(35, 65)])->save();
+
+            return $team;
+        });
+        $this->addPlayers($teams, $settings['players_per_team']);
+        $this->addGames($category, $teams, $settings['legs'], $start);
+
+        return $category;
+    }
+
+    private function addPlayers(Collection $teams, int $size): void
+    {
+        $codes = collect(Player::POSITIONS)->keyBy(fn ($position) => Str::between($position, '(', ')'));
+        $starters = self::LINE_UPS[$size];
+        $squad = [...$starters, 'GK', ...array_slice(array_reverse($starters), 0, intdiv($size, 2) - 1)];
+        $rows = [];
+
+        foreach ($teams as $team) {
+            $used = [];
+            foreach ($squad as $position) {
+                do {
+                    $name = [fake()->randomElement(self::NAMES), fake()->randomElement(self::SURNAMES) . ' ' . fake()->randomElement(self::SURNAMES)];
+                } while (isset($used[implode(' ', $name)]));
+                $used[implode(' ', $name)] = true;
+                $rows[] = [
+                    'name' => $name[0],
+                    'last_name' => $name[1],
+                    'age' => random_int(17, 36),
+                    'position' => $codes[$position],
+                    // Clearly not a real identity number
+                    'nif' => 'FIC-' . Str::upper(Str::random(12)),
+                    'team_id' => $team->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            Player::insert($chunk);
+        }
+    }
+
+    /** Everybody plays everybody, one round a week. Without a start, the last round was yesterday */
+    private function addGames(Category $category, Collection $teams, int $legs, ?Carbon $start): void
+    {
+        $rounds = self::rounds($teams->pluck('id')->shuffle()->all(), $legs);
+        $start = $start?->copy() ?? today()->subDay()->subWeeks(count($rounds) - 1);
+        $rows = [];
+
+        foreach ($rounds as $i => $pairs) {
+            foreach ($pairs as $n => [$home, $away]) {
+                $rows[] = [
+                    'category_id' => $category->id,
+                    'team1_id' => $home,
+                    'team2_id' => $away,
+                    'round' => $i + 1,
+                    'game_date' => $start->copy()->addWeeks($i)->setTimeFromTimeString(self::KICK_OFFS[$n % count(self::KICK_OFFS)]),
+                    'venue' => 'Campo ' . $teams->firstWhere('id', $home)->name,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+        }
+        Game::insert($rows);
+    }
+
+    /**
+     * Circle method: the first team stays and the others turn around it. With an odd number, one rests.
+     *
+     * @return array<int, array<int, array{int, int}>>
+     */
+    public static function rounds(array $ids, int $legs): array
+    {
+        if (count($ids) % 2) {
+            $ids[] = null;
+        }
+        $size = count($ids);
+        $rounds = [];
+        for ($round = 0; $round < $size - 1; $round++) {
+            for ($i = 0; $i < $size / 2; $i++) {
+                $pair = [$ids[$i], $ids[$size - 1 - $i]];
+                if (! in_array(null, $pair, true)) {
+                    $rounds[$round][] = ($i === 0 ? $round : $i) % 2 ? array_reverse($pair) : $pair;
+                }
+            }
+            array_splice($ids, 1, 0, [array_pop($ids)]);
+        }
+
+        return $legs === 2 ? [...$rounds, ...array_map(fn ($pairs) => array_map(array_reverse(...), $pairs), $rounds)] : $rounds;
+    }
+}

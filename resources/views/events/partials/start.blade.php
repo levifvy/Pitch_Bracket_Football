@@ -1,0 +1,1 @@
+<x-field name="starts_on" label="First match day" type="date" hint="Optional. There is one round a week. Leave it empty to simulate the matches: the last round will have been yesterday. Matches with a future date can't be simulated, but you can write down their results as they are played." />

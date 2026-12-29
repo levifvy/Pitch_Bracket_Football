@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TournamentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -39,6 +40,11 @@ Route::middleware('auth')->group(function () {
     Route::post('games/{game}/clock', GameClockController::class)->name('games.clock');
     Route::post('games/{game}/events', [GameEventController::class, 'store'])->name('games.events.store');
     Route::delete('games/{game}/events/{event}', [GameEventController::class, 'destroy'])->scopeBindings()->name('games.events.destroy');
+    Route::resource('events', TournamentController::class)->parameters(['events' => 'tournament']);
+    Route::get('events/{tournament}/championships/create', [TournamentController::class, 'createChampionship'])->name('events.championships.create');
+    Route::post('events/{tournament}/championships', [TournamentController::class, 'storeChampionship'])->name('events.championships.store');
+    Route::post('events/{tournament}/simulate', [TournamentController::class, 'simulate'])->name('events.simulate');
+    Route::delete('events/{tournament}/results', [TournamentController::class, 'reset'])->name('events.reset');
     Route::resource('categories', CategoryController::class);
     Route::resource('players', PlayerController::class);
     Route::get('players/{player}/image', [ImageController::class, 'player'])->name('players.image');

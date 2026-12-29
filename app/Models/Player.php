@@ -33,6 +33,11 @@ class Player extends Model
 
     protected $fillable = ['name', 'last_name', 'age', 'position', 'nif', 'team_id'];
 
+    public function scopeOutsideEvents(Builder $query): void
+    {
+        $query->whereIn('players.team_id', Team::outsideEvents()->select('id'));
+    }
+
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
