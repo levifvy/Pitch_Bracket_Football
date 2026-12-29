@@ -11,8 +11,8 @@
     </x-page-header>
 
     <div class="grid gap-6 lg:grid-cols-[1fr_2fr]">
-        <div class="flex items-center gap-5 rounded-xl bg-brand-950 p-6 text-white">
-            <x-crest :name="$team->name" size="size-16 text-2xl" class="ring-2 ring-white/20" />
+        <div class="flex items-center gap-5 hero-panel p-6 text-white">
+            <x-crest :team="$team" size="size-16 text-2xl" class="ring-2 ring-white/20" />
             <div>
                 <p class="display text-5xl leading-none tabular-nums">{{ $team->score }}</p>
                 <p class="mt-1 text-sm text-brand-200">points in {{ $team->category->name }}</p>
@@ -49,8 +49,8 @@
                 @foreach ($players as $player)
                     <li>
                         <a href="{{ route('players.show', $player) }}" class="flex items-center gap-4 px-5 py-3 hover:bg-tint">
-                            <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $player->full_name }}</span><span class="block text-sm text-gray-600">{{ $player->position_name }}</span></span>
-                            <span class="text-right text-sm text-gray-600 tabular-nums">{{ $player->played }} {{ Str::plural('game', $player->played) }}, {{ $player->goals ?? 0 }} {{ Str::plural('goal', $player->goals ?? 0) }}</span>
+                            <x-avatar :player="$player" /><span class="min-w-0 flex-1"><span class="block font-semibold">{{ $player->full_name }}</span><span class="block text-sm text-gray-600">{{ $player->position_name }}</span></span>
+                            <span class="text-right text-sm text-gray-600 tabular-nums"><span class="display block text-lg text-heading">{{ $player->merit }} merit</span>{{ $player->played }} {{ Str::plural('game', $player->played) }}, {{ $player->goals }} {{ Str::plural('goal', $player->goals) }}</span>
                         </a>
                     </li>
                 @endforeach

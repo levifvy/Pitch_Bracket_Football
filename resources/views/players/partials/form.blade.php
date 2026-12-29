@@ -1,4 +1,5 @@
 @csrf
+<x-image-field label="Photo" :model="$player" hint="Optional. JPG, PNG or WebP. Only registered users can see it." round />
 <div class="grid gap-5 sm:grid-cols-2">
     <x-field name="name" label="First name" :value="$player?->name" required autofocus />
     <x-field name="last_name" label="Last name" :value="$player?->last_name" required />

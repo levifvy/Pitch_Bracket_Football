@@ -5,7 +5,7 @@
     <title>{{ $title }} · {{ config('app.name') }}</title>
     @include('layouts.partials.head')
 </head>
-<body class="flex min-h-dvh flex-col bg-gray-50 font-sans text-gray-900 antialiased">
+<body class="flex min-h-dvh flex-col bg-gray-50 bg-page bg-no-repeat font-sans text-gray-900 antialiased">
     @include('layouts.partials.header')
     @include('layouts.partials.flash')
 

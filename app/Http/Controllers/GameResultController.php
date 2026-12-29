@@ -27,6 +27,8 @@ class GameResultController extends Controller
             $rules["players.*.$stat"] = 'nullable|integer|between:0,' . (['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99);
             $attributes["players.*.$stat"] = "player's $label";
         }
+        $rules['players.*.rating'] = 'nullable|integer|between:1,10';
+        $attributes['players.*.rating'] = "player's rating";
         $data = $request->validate($rules, [], $attributes);
         $home = array_map(intval(...), $data['home']);
         $away = array_map(intval(...), $data['away']);
@@ -34,7 +36,10 @@ class GameResultController extends Controller
         // Only the players who took part are saved
         $players = collect($data['players'] ?? [])
             ->filter(fn ($row) => array_filter($row))
-            ->map(fn ($row) => collect(PlayerStat::STATS)->mapWithKeys(fn ($stat) => [$stat => (int) ($row[$stat] ?? 0)])->all());
+            ->map(fn ($row) => [
+                ...collect(PlayerStat::STATS)->mapWithKeys(fn ($stat) => [$stat => (int) ($row[$stat] ?? 0)]),
+                'rating' => $row['rating'] ?? null,
+            ]);
         $this->checkPlayers($game, $players, $home, $away);
 
         // A foul committed by one team is a foul received by the other

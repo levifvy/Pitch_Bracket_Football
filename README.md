@@ -19,6 +19,7 @@ La interfaz está en inglés.
 - [Configuración](#configuración)
 - [Permisos](#permisos)
 - [Puntuación](#puntuación)
+- [Imágenes](#imágenes)
 - [API de noticias](#api-de-noticias)
 - [Desarrollo](#desarrollo)
 - [Estructura del proyecto](#estructura-del-proyecto)
@@ -29,6 +30,8 @@ La interfaz está en inglés.
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
 - **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador.
+- **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
+- **Imágenes:** foto de cada jugador y escudo de cada equipo.
 - **Buscador general:** encuentra equipos, categorías, jugadores, partidos y noticias.
 - **Tema claro u oscuro:** sigue al del sistema hasta que se elige uno.
 - **Diseño adaptable** a móvil, tableta y escritorio.
@@ -140,6 +143,22 @@ Además, la aplicación comprueba que:
 - Pasen al menos dos horas entre los partidos de un mismo equipo.
 - Un partido con resultado no quede en el futuro: al anotar uno que aún no ha empezado, su fecha pasa a ser la actual.
 - Las estadísticas de los jugadores no superen las de su equipo.
+
+### Mérito de los jugadores
+
+Cada partido suma al jugador los puntos de sus goles, faltas y tarjetas, con los mismos valores de la tabla anterior. Además:
+
+| Suceso | Puntos |
+| --- | ---: |
+| Partido ganado | +3 |
+| Partido empatado | +1 |
+| Valoración del 1 al 10 (opcional) | La nota menos 5 |
+
+La valoración la pone quien guarda el resultado, y permite que también destaquen defensas y porteros. Solo cuentan los partidos en los que se marca que el jugador participó.
+
+## Imágenes
+
+Se aceptan JPG, PNG y WebP. El navegador las reduce a 800 píxeles antes de enviarlas, así que se pueden elegir fotos grandes. Se guardan en `storage/app/images`: inclúyela en tus copias de seguridad. Los escudos son públicos; las fotos de los jugadores solo las ven los usuarios registrados.
 
 ## API de noticias
 

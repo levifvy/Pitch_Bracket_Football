@@ -27,7 +27,7 @@ $account = [
 
 <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Skip to content</a>
 
-<header class="sticky top-0 z-40 bg-brand-950 text-white" x-data="{ open: false }" @keydown.escape.window="open = false">
+<header class="sticky top-0 z-40 bg-brand-900 bg-night text-white shadow-md shadow-brand-950/20" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="shell flex h-16 items-center gap-5">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5">
             <x-application-logo class="h-9 w-auto" />

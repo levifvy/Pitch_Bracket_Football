@@ -2,8 +2,8 @@
 <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @foreach ($teams as $team)
         <li>
-            <a href="{{ route('teams.show', $team) }}" class="card flex h-full items-center gap-4 p-4 transition-shadow hover:shadow-md">
-                <x-crest :name="$team->name" size="size-12 text-lg" />
+            <a href="{{ route('teams.show', $team) }}" class="card flex h-full items-center gap-4 p-4 card-link">
+                <x-crest :team="$team" size="size-12 text-lg" />
                 <span class="min-w-0 flex-1">
                     <span class="block truncate font-semibold">{{ $team->name }}</span>
                     <span class="block truncate text-sm text-gray-600">{{ $team->category->name }}</span>

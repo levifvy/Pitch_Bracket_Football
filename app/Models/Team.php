@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasImage;
 use App\Models\Concerns\HasOwner;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 
 class Team extends Model
 {
-    use HasFactory, HasOwner, Searchable;
+    use HasFactory, HasImage, HasOwner, Searchable;
 
     public const SEARCHABLE = ['name'];
 
@@ -28,7 +29,11 @@ class Team extends Model
         });
 
         // Deleted one by one so that the rivals' totals are recalculated
-        static::deleting(fn (Team $team) => $team->games()->get()->each->delete());
+        static::deleting(function (Team $team) {
+            $team->games()->get()->each->delete();
+            // The database deletes the players, but not their photos
+            $team->players()->whereNotNull('image')->get()->each->delete();
+        });
     }
 
     public static function uniqueSlug(string $name): string

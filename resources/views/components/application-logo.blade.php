@@ -1,6 +1,9 @@
-<svg {{ $attributes }} viewBox="0 0 40 44" fill="none" aria-hidden="true">
-    <path d="M20 1.5 37.5 7v15.5c0 10-7 16.6-17.5 20C9.5 39.100 2.500 32.500 2.500 22.500V7L20 1.500Z" fill="#4fd58b" />
-    <circle cx="20" cy="20.500" r="11" fill="#fff" />
-    <path d="m20 15.200 5 3.700-1.900 5.900h-6.200L15 18.900l5-3.700Z" fill="#190a2f" />
-    <path d="M20 15.200V9.5m5 9.400 5.500-1.800m-7.400 7.700 3.400 4.700m-9.600-4.700-3.400 4.700M15 18.900l-5.500-1.800" stroke="#190a2f" stroke-width="1.600" />
+{{-- The same drawing as public/favicon.svg --}}
+@php($id = 'logo-' . Str::random(6))
+<svg {{ $attributes }} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs><linearGradient id="{{ $id }}" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#8450cb" /><stop offset=".55" stop-color="#4a46b8" /><stop offset="1" stop-color="#2fbf8a" /></linearGradient></defs>
+    <rect width="64" height="64" rx="15" fill="url(#{{ $id }})" />
+    <circle cx="32" cy="32" r="21" fill="#fff"/>
+    <path d="m32 22.500 9 6.500-3.400 10.600H26.400L23 29l9-6.500Z" fill="#1c0d38"/>
+    <path d="M32 22.500v-9.900M41 29l9.500-3M37.600 39.600l5.800 8.100M26.400 39.600l-5.800 8.100M23 29l-9.500-3" stroke="#1c0d38" stroke-width="3.200" stroke-linecap="round"/>
 </svg>

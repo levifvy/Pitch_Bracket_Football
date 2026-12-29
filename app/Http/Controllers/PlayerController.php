@@ -32,13 +32,14 @@ class PlayerController extends Controller
     public function store(Request $request)
     {
         $player = Player::create($this->validated($request));
+        $player->saveImage($request);
 
         return redirect()->route('players.show', $player)->with('success', 'Player created successfully.');
     }
 
     public function show(Player $player)
     {
-        $player->load('team.category');
+        $player = Player::withMerit()->with('team.category')->findOrFail($player->id);
         $stats = $player->stats()->with(['game.team1', 'game.team2', 'game.results', 'team'])->latest('game_id')->get();
 
         return view('players.show', compact('player', 'stats'));
@@ -55,6 +56,7 @@ class PlayerController extends Controller
     {
         Gate::authorize('manage', $player);
         $player->update($this->validated($request, $player));
+        $player->saveImage($request);
 
         return redirect()->route('players.show', $player)->with('success', 'Player updated successfully.');
     }
@@ -83,6 +85,7 @@ class PlayerController extends Controller
             'position' => ['required', Rule::in(Player::POSITIONS)],
             'nif' => ['required', 'string', 'max:20', Rule::unique('players')->ignore($player)],
             'team_id' => ['required', Rule::in($this->teams($request)->modelKeys())],
+            ...Player::imageRules(),
         ], ['team_id.in' => 'Choose one of the teams you manage.']);
     }
 }

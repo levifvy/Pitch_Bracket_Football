@@ -11,7 +11,7 @@
         <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($news as $item)
                 <li>
-                    <a href="{{ route('news.show', $item->id) }}" class="card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
+                    <a href="{{ route('news.show', $item->id) }}" class="card group flex h-full flex-col overflow-hidden card-link">
                         <img src="{{ $item->image_url ?: asset('img/cancha6.jpg') }}" alt="" class="aspect-video w-full bg-brand-100 object-cover" loading="lazy">
                         <div class="flex flex-1 flex-col p-5">
                             <h2 class="text-lg leading-snug font-semibold group-hover:text-accent">{{ $item->title }}</h2>

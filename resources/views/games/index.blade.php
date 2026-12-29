@@ -34,7 +34,7 @@
                     <div class="my-6 grid grid-cols-[1fr_auto_1fr] items-start gap-3 text-center">
                         @foreach ([$game->team1, $game->team2] as $team)
                             <div class="min-w-0">
-                                <x-crest :name="$team->name" size="size-14 text-xl" />
+                                <x-crest :team="$team" size="size-14 text-xl" />
                                 <p class="mt-2 font-semibold break-words">{{ $team->name }}</p>
                             </div>
                             @if ($loop->first)

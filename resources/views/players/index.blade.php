@@ -4,7 +4,7 @@
 
 @section('content')
     <x-page-header title="Players">
-        <a href="{{ route('results.players') }}" class="btn btn-secondary">Player results</a>
+        <a href="{{ route('results.players') }}" class="btn btn-secondary">Player ranking</a>
         <a href="{{ route('players.create') }}" class="btn btn-primary"><x-icon name="plus" class="size-4" />New player</a>
     </x-page-header>
 
@@ -31,9 +31,12 @@
                     @foreach ($players as $player)
                         <tr>
                             <td>
-                                <a href="{{ route('players.show', $player) }}" class="block">
-                                    <span class="block font-semibold text-gray-900">{{ $player->full_name }}</span>
-                                    <span class="block text-xs text-gray-600 md:hidden">{{ $player->team->name }}</span>
+                                <a href="{{ route('players.show', $player) }}" class="flex items-center gap-3">
+                                    <x-avatar :player="$player" />
+                                    <span class="min-w-0">
+                                        <span class="block font-semibold text-gray-900">{{ $player->full_name }}</span>
+                                        <span class="block text-xs text-gray-600 md:hidden">{{ $player->team->name }}</span>
+                                    </span>
                                 </a>
                             </td>
                             <td class="hidden sm:table-cell">{{ $player->position_name }}</td>

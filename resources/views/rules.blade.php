@@ -22,11 +22,16 @@
                     <li>Any other kind of foul is treated like a yellow card.</li>
                 </ul>
             </div>
-            <div class="rounded-xl bg-brand-950 p-6 text-white sm:p-8">
+            <div class="hero-panel p-6 text-white sm:p-8">
                 <h2 class="display text-2xl">Ranking</h2>
                 <p class="mt-2 text-brand-100">Every team is ranked by its score. There is also a table for each category.</p>
                 <a href="{{ route('results.index') }}" class="btn btn-accent mt-5">See the standings</a>
             </div>
+        </section>
+        <section class="card p-6 sm:p-8 lg:col-span-2">
+            <h2 class="display text-2xl text-heading">Merit of the players</h2>
+            <p class="mt-2 mb-3 text-gray-700">Each player is ranked by what they do in the matches they take part in.</p>
+            @include('results.partials.merit')
         </section>
     </div>
 @endsection

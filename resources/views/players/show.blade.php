@@ -10,20 +10,30 @@
                 <x-delete-button :action="route('players.destroy', $player)" message="{{ $player->full_name }} and their statistics will be deleted. This can't be undone." />
             @endcan
         </x-page-header>
+        <div class="hero-panel mb-6 flex items-center gap-5 p-6">
+            <x-avatar :player="$player" size="size-24 text-3xl sm:size-28" class="ring-4 ring-white/20" />
+            <div>
+                <p class="display text-5xl leading-none tabular-nums">{{ $player->merit }}</p>
+                <p class="mt-1 text-sm text-brand-100">points of merit</p>
+                <a href="{{ route('results.players') }}" class="mt-2 inline-block text-sm underline decoration-white/40 underline-offset-4 hover:decoration-white">Player ranking</a>
+            </div>
+        </div>
         <div class="card">
             <a href="{{ route('teams.show', $player->team) }}" class="flex items-center gap-4 border-b border-gray-100 p-6 hover:bg-tint">
-                <x-crest :name="$player->team->name" size="size-12 text-lg" />
+                <x-crest :team="$player->team" size="size-12 text-lg" />
                 <span class="min-w-0">
                     <span class="block font-semibold">{{ $player->team->name }}</span>
                     <span class="block text-sm text-gray-600">{{ $player->team->category->name }}</span>
                 </span>
             </a>
             <dl class="grid grid-cols-2 p-2 sm:grid-cols-3">
-                <x-stat label="Played" :value="$stats->count()" />
-                <x-stat label="Goals" :value="$stats->sum('goals')" />
-                <x-stat label="Fouls committed" :value="$stats->sum('fouls_commited')" />
-                <x-stat label="Yellow cards" :value="$stats->sum('yellow_cards')" booking="yellow" />
-                <x-stat label="Red cards" :value="$stats->sum('red_cards')" booking="red" />
+                <x-stat label="Played" :value="$player->played" />
+                <x-stat label="Won" :value="$player->wins" />
+                <x-stat label="Goals" :value="$player->goals" />
+                <x-stat label="Fouls committed" :value="$player->fouls_commited" />
+                <x-stat label="Yellow cards" :value="$player->yellow_cards" booking="yellow" />
+                <x-stat label="Red cards" :value="$player->red_cards" booking="red" />
+                <x-stat label="Average rating" :value="$player->rating === null ? '–' : number_format($player->rating, 1)" />
                 <x-stat label="Age" :value="$player->age" />
                 @can('manage', $player)
                     <x-stat label="NIF" :value="$player->nif" />
@@ -41,7 +51,7 @@
                                 <span class="block font-semibold">{{ $stat->game->team1->name }} <span class="whitespace-nowrap"><x-game-score :game="$stat->game" /></span> {{ $stat->game->team2->name }}</span>
                                 <span class="block text-sm text-gray-600">{{ $stat->game->game_date->format('j M Y') }}, with {{ $stat->team->name }}</span>
                             </span>
-                            <span class="text-right text-sm whitespace-nowrap text-gray-600 tabular-nums">{{ $stat->goals }} {{ Str::plural('goal', $stat->goals) }}<span class="block"><x-cards :yellow="$stat->yellow_cards" :red="$stat->red_cards" /></span></span>
+                            <span class="text-right text-sm whitespace-nowrap text-gray-600 tabular-nums"><span class="display block text-lg text-heading">{{ $stat->merit() }} merit</span>{{ $stat->goals }} {{ Str::plural('goal', $stat->goals) }}@if ($stat->rating), rated {{ $stat->rating }}@endif<span class="block"><x-cards :yellow="$stat->yellow_cards" :red="$stat->red_cards" /></span></span>
                         </a>
                     </li>
                 @endforeach

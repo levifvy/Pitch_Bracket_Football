@@ -56,6 +56,7 @@ class DatabaseSeeder extends Seeder
                 foreach ($players[$id] as $stat => $value) {
                     $totals[$teamId][$stat] = ($totals[$teamId][$stat] ?? 0) + $value;
                 }
+                $players[$id]['rating'] = fake()->numberBetween(4, 10);
             }
         }
 

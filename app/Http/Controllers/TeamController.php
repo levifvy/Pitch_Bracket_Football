@@ -34,6 +34,7 @@ class TeamController extends Controller
     public function store(Request $request)
     {
         $team = Team::createFor($request->user(), $this->validated($request));
+        $team->saveImage($request);
 
         return redirect()->route('teams.show', $team)->with('success', 'Team created successfully.');
     }
@@ -42,7 +43,7 @@ class TeamController extends Controller
     {
         $team = Team::with('category')->withRecord()->where('slug', $slug)->firstOrFail();
         $games = $team->games()->with(['team1', 'team2', 'category', 'results'])->latest('game_date')->take(10)->get();
-        $players = $team->players()->withCount('stats as played')->withSum('stats as goals', 'goals')->orderBy('name')->get();
+        $players = $team->players()->withMerit()->ranked()->get();
 
         return view('teams.show', compact('team', 'games', 'players'));
     }
@@ -68,6 +69,7 @@ class TeamController extends Controller
             $team->save();
             $team->results()->update(['category_id' => $team->category_id]);
         });
+        $team->saveImage($request);
 
         return redirect()->route('teams.show', $team)->with('success', 'Team updated successfully.');
     }
@@ -92,6 +94,7 @@ class TeamController extends Controller
             'category_id' => 'required|integer|exists:categories,id',
             'name' => ['required', 'string', 'max:50', Rule::unique('teams')->ignore($team)],
             'description' => 'required|string|min:10|max:2000',
+            ...Team::imageRules(),
         ], attributes: ['name' => 'team name', 'category_id' => 'category']);
     }
 }

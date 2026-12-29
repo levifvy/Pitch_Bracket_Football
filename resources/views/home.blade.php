@@ -30,7 +30,7 @@
                         <li>
                             <a href="{{ route('teams.show', $team) }}" class="flex items-center gap-4 px-4 py-3.5 hover:bg-tint sm:px-5">
                                 <span class="display w-6 text-2xl text-brand-300 tabular-nums">{{ $loop->iteration }}</span>
-                                <x-crest :name="$team->name" />
+                                <x-crest :team="$team" />
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate font-semibold">{{ $team->name }}</span>
                                     <span class="block truncate text-sm text-gray-600">{{ $team->category->name }}</span>

@@ -1,6 +1,6 @@
 <div class="grid gap-6 lg:grid-cols-[1fr_2fr]">
-    <div class="flex items-center gap-5 rounded-xl bg-brand-950 p-6 text-white">
-        <x-crest :name="$result->team->name" size="size-16 text-2xl" class="ring-2 ring-white/20" />
+    <div class="flex items-center gap-5 hero-panel p-6 text-white">
+        <x-crest :team="$result->team" size="size-16 text-2xl" class="ring-2 ring-white/20" />
         <div>
             <p class="display text-5xl leading-none tabular-nums">{{ $result->score }}</p>
             @if ($result->outcome())<p class="mt-2 font-semibold">{{ $result->outcome() }}</p>@endif

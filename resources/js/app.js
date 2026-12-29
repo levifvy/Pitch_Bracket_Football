@@ -41,3 +41,62 @@ document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
         localStorage.setItem('theme', dark ? 'dark' : 'light');
     });
 });
+
+// Pictures are shrunk here before they are sent: phone photos are too big for the server, and drawing
+// them again also leaves out the place where they were taken
+const MAX_SIDE = 800;
+
+async function shrink(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    // WebP keeps the transparent background of the crests. Browsers that can't write it send a PNG
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
+
+    return new File([blob], blob.type === 'image/webp' ? 'image.webp' : 'image.png', { type: blob.type });
+}
+
+document.querySelectorAll('[data-image-field]').forEach((field) => {
+    const input = field.querySelector('input[type=file]');
+    const preview = field.querySelector('[data-image-preview]');
+    const error = field.querySelector('[data-image-error]');
+    const remove = field.querySelector('[name=remove_image]');
+    const current = preview.getAttribute('src');
+
+    const show = (url) => {
+        preview.src = url ?? '';
+        preview.classList.toggle('hidden', !url);
+    };
+
+    input.addEventListener('change', async () => {
+        error.classList.add('hidden');
+        const [file] = input.files;
+        if (!file) {
+            show(current);
+            return;
+        }
+
+        // The form waits until the picture is ready
+        const buttons = input.form.querySelectorAll('[type=submit]');
+        buttons.forEach((button) => (button.disabled = true));
+        try {
+            const small = await shrink(file);
+            const files = new DataTransfer();
+            files.items.add(small);
+            input.files = files.files;
+            show(URL.createObjectURL(small));
+            if (remove) remove.checked = false;
+        } catch {
+            input.value = '';
+            show(current);
+            error.textContent = "This file can't be read as a picture. Choose a JPG, PNG or WebP.";
+            error.classList.remove('hidden');
+        } finally {
+            buttons.forEach((button) => (button.disabled = false));
+        }
+    });
+});
