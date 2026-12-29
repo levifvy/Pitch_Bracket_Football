@@ -196,4 +196,4 @@ tests/                   Tests automáticos
 
 ## Licencia
 
-Distribuido bajo la [licencia MIT](https://opensource.org/license/mit).
+Distribuido bajo la [licencia MIT](LICENSE).
