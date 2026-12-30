@@ -1,16 +1,23 @@
 @php
 $log = $errors->getBag('event');
+$live = $game->isLive();
 $canAdd = $editable && ($game->started_at || $game->hasStarted());
+// Before pressing Start, writing things down is only for matches that were played without the clock
+$late = $canAdd && ! $game->started_at && ! $game->isPlayed();
+$empty = $canAdd ? collect([$game->team1, $game->team2])->filter(fn ($team) => $squads[$team->id]->isEmpty()) : collect();
 
 // The kick-off and the pauses go between the events, in order
 $moments = $game->events->map(fn ($event) => [$event->happened_at, $event]);
 if ($game->started_at) {
     $moments->push([$game->started_at, 'Kick-off']);
-    foreach ($game->breaks ?? [] as [$from, $to]) {
-        $moments->push([Illuminate\Support\Carbon::createFromTimestamp($from, config('app.timezone')), 'Clock paused']);
+    foreach ($game->pauses() as [$from, $to]) {
+        $moments->push([$from, 'Clock paused']);
         if ($to) {
-            $moments->push([Illuminate\Support\Carbon::createFromTimestamp($to, config('app.timezone')), 'Play resumed']);
+            $moments->push([$to, 'Play resumed']);
         }
+    }
+    if ($finished = $game->finishedAt()) {
+        $moments->push([$finished, 'Full time']);
     }
 }
 $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values();
@@ -28,11 +35,15 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
         </ul>
     @endif
 
+    @if ($late)
+        <details class="mt-3" @if ($log->any() || $game->events->isNotEmpty()) open @endif>
+            <summary class="link cursor-pointer text-sm">Already played without the clock? Write it down here</summary>
+    @endif
     @if ($canAdd)
         <form method="POST" action="{{ route('games.events.store', $game) }}" class="mt-4" data-leaves-result>
             @csrf
             <fieldset>
-                <legend class="label">What happened</legend>
+                <legend class="label">What happened?</legend>
                 <div class="flex flex-wrap gap-2">
                     @foreach (App\Models\GameEvent::TYPES as $type => $label)
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-tint has-checked:border-accent has-checked:bg-tint has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
@@ -49,26 +60,41 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                         <option value="">Choose a player</option>
                         @foreach ([$game->team1, $game->team2] as $team)
                             <optgroup label="{{ $team->name }}">
-                                @foreach ($squads[$team->id] as $player)
+                                @forelse ($squads[$team->id] as $player)
                                     <option value="{{ $team->id }}-{{ $player->id }}" @selected(old('who') === "$team->id-$player->id")>{{ $player->full_name }}</option>
-                                @endforeach
-                                <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>Unknown player of {{ $team->name }}</option>
+                                @empty
+                                    <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>{{ $team->name }} (no players yet)</option>
+                                @endforelse
                             </optgroup>
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label for="event-time" class="label">Date and time</label>
-                    <input type="datetime-local" step="1" id="event-time" name="happened_at" class="input" @required(! $game->isLive()) value="{{ old('happened_at', $game->isLive() ? '' : $game->kickOff()->format('Y-m-d\TH:i:s')) }}">
-                    <p class="mt-1.5 text-sm text-gray-500">{{ $game->isLive() ? 'Leave it empty to use the current time.' : 'The match kicked off at ' . $game->kickOff()->format('H:i') . '.' }}</p>
-                </div>
-                <button type="submit" class="btn btn-primary min-h-11 max-lg:w-full sm:max-lg:col-span-2 lg:mt-6.5 lg:self-start">Add to the log</button>
+                @if ($live)
+                    <div data-live="minute">
+                        <p class="label">Time</p>
+                        <p class="flex min-h-11 items-center gap-2 text-gray-700 tabular-nums" x-data="matchClock({{ $game->playedSeconds() }}, @js(! $game->isPaused()))"><span class="display text-2xl text-heading" x-text="`${minute}'`"></span><span class="text-sm">The exact time is saved for you.</span></p>
+                    </div>
+                @else
+                    <div>
+                        <label for="event-minute" class="label">Minute</label>
+                        <input type="number" id="event-minute" name="minute" min="1" max="{{ App\Models\Game::MAX_HOURS * 60 }}" inputmode="numeric" class="input" required value="{{ old('minute') }}">
+                    </div>
+                @endif
+                <button type="submit" class="btn btn-primary min-h-11 px-8 max-lg:w-full sm:max-lg:col-span-2 lg:mt-6.5 lg:self-start">Save</button>
             </div>
+            @if ($empty->isNotEmpty())
+                <p class="mt-3 text-sm text-gray-600">{{ $empty->pluck('name')->join(' and ') }} {{ $empty->count() === 1 ? 'has' : 'have' }} no players yet. <a href="{{ route('players.create') }}" class="link">Add players</a> to say who it was.</p>
+            @endif
         </form>
-    @elseif ($editable)
+    @endif
+    @if ($late)
+        </details>
+    @endif
+    @if ($editable && ! $canAdd)
         <p class="mt-2 text-gray-600">Start the match to write down who scores, commits a foul or gets a card, and when.</p>
     @endif
 
+    <div data-live="log">
     @if ($moments->isNotEmpty())
         <ol @class(['divide-y divide-gray-100', 'mt-6 border-t border-gray-100' => $canAdd, 'mt-3' => ! $canAdd])>
             @foreach ($moments as [$time, $event])
@@ -93,4 +119,5 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
     @elseif (! $editable || $canAdd)
         <p class="mt-4 text-gray-600">Nothing has been written down yet.</p>
     @endif
+    </div>
 </section>

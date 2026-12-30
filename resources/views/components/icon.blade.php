@@ -17,6 +17,9 @@ $paths = [
     'grid' => 'M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h6v6h-6Z',
     'list' => 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     'flag' => 'M5 21V4h14l-3 4.500 3 4.500H5',
+    'play' => 'M6 4.5v15l13-7.5Z',
+    'pause' => 'M8 5v14M16 5v14',
+    'stop' => 'M6 6h12v12H6Z',
     'check' => 'm4.5 12.75 6 6 9-13.5',
 ];
 @endphp

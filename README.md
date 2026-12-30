@@ -28,7 +28,7 @@ La interfaz está en inglés.
 ## Funciones
 
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
-- **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
+- **Marcador:** cada partido tiene marcador, panel de tiempos en directo y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador.
 - **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
@@ -144,15 +144,19 @@ Además, la aplicación comprueba que:
 
 - Los dos equipos sean distintos y de la misma categoría.
 - Pasen al menos dos horas entre los partidos de un mismo equipo.
-- Un partido con resultado no quede en el futuro: al anotar uno que aún no ha empezado, su fecha pasa a ser la actual.
-- Las estadísticas de los jugadores no superen las de su equipo.
+- Un partido con resultado no quede en el futuro: al empezar antes de lo previsto, su fecha pasa a ser la actual.
+- Un jugador no tenga más tarjetas de las posibles ni sucesos después de su expulsión.
 
 ### Registro del partido
 
-En la página del partido, **Start match** pone en marcha el cronómetro, que sigue contando aunque se cierre la página. Se puede pausar en el descanso. Mientras se juega, **Match log** anota goles, goles en propia puerta, faltas y tarjetas, con su jugador y su hora. También se puede completar después, indicando la fecha y la hora de cada suceso.
+En la página del partido, el botón principal cambia según el momento: **Start**, **Pause** y **Resume**. Al lado, **Finish** termina el partido y guarda el resultado. El panel muestra la hora real de inicio, cada pausa, la hora del final y el tiempo jugado sin las pausas, que sigue contando aunque se cierre la página.
 
-- El marcador y el formulario del resultado se rellenan con lo anotado. La clasificación cambia al pulsar **Save result**.
-- Si el resultado ya estaba guardado, los sucesos nuevos primero explican las cifras existentes y solo las aumentan si las superan.
+**Match log** anota goles, goles en propia puerta, faltas y tarjetas, con su jugador. Solo se puede anotar algo sin jugador si el equipo aún no tiene ninguno. Durante el partido, la hora exacta se guarda sola. Al terminar, o si el partido se jugó sin cronómetro, se indica el minuto.
+
+- El marcador y los cuadros de cada equipo son la suma de lo anotado. Quien tenga abierta la página de un partido en juego los ve cambiar en unos segundos.
+- La clasificación cambia al pulsar **Finish**. Después, si se añaden o borran sucesos, el resultado los sigue.
+- En los resultados guardados a mano con versiones anteriores, los sucesos nuevos primero explican las cifras existentes y solo las aumentan si las superan.
+- Al terminar, en **Players** se marca quién jugó y su valoración.
 - Un gol en propia puerta suma al rival y no cuenta como gol del jugador.
 - Un jugador puede recibir hasta dos amarillas y una roja, y no puede tener sucesos posteriores a su expulsión.
 

@@ -92,6 +92,39 @@ class Game extends Model
         return ($this->started_at ?? $this->game_date)->copy();
     }
 
+    /** When it finished, if somebody started its clock. Without it, only when its result was saved is known */
+    public function finishedAt(): ?Carbon
+    {
+        return $this->started_at && $this->isPlayed() ? $this->played_at->copy()->min($this->started_at->copy()->addHours(self::MAX_HOURS)) : null;
+    }
+
+    /** Seconds of play so far or, once it has finished, in all */
+    public function playedSeconds(): int
+    {
+        return $this->started_at ? $this->secondsAt($this->finishedAt() ?? now()->min($this->started_at->copy()->addHours(self::MAX_HOURS))) : 0;
+    }
+
+    /** @return array<int, array{Carbon, ?Carbon}> When each pause began and ended. The current one has no end */
+    public function pauses(): array
+    {
+        $time = fn (?int $timestamp) => $timestamp === null ? null : Carbon::createFromTimestamp($timestamp, config('app.timezone'));
+
+        return array_map(fn ($break) => [$time($break[0]), $time($break[1])], $this->breaks ?? []);
+    }
+
+    /** The moment when that minute of play began: the opposite of minuteOf() */
+    public function timeOfMinute(int $minute): Carbon
+    {
+        $time = $this->kickOff()->addMinutes($minute - 1);
+        foreach ($this->breaks ?? [] as [$from, $to]) {
+            if ($to && $time->getTimestamp() >= $from) {
+                $time->addSeconds($to - $from);
+            }
+        }
+
+        return $time;
+    }
+
     /** Seconds played by then, without the pauses */
     public function secondsAt(Carbon $time): int
     {
@@ -120,11 +153,17 @@ class Game extends Model
                 'reset' => $game->started_at && $game->events()->doesntExist(),
                 'pause' => $game->isLive() && ! $game->isPaused(),
                 'resume' => $game->isLive() && $game->isPaused(),
+                'finish' => $game->started_at || $game->hasStarted(),
             };
             if (! $possible) {
                 return false;
             }
 
+            if ($action === 'finish') {
+                $game->finish($now);
+
+                return true;
+            }
             if ($action === 'pause') {
                 $breaks[] = [$now->getTimestamp(), null];
             } elseif ($action === 'resume') {
@@ -141,6 +180,22 @@ class Game extends Model
 
             return $game->save();
         });
+    }
+
+    /** The result is what the match log adds up to */
+    private function finish(Carbon $now): void
+    {
+        if ($this->started_at) {
+            // If nobody finished it in time, it can't have lasted longer than this
+            $this->played_at = $now->copy()->min($this->started_at->copy()->addHours(self::MAX_HOURS));
+            if ($this->isPaused()) {
+                $breaks = $this->breaks;
+                $breaks[array_key_last($breaks)][1] = max(end($breaks)[0], $this->played_at->getTimestamp());
+                $this->breaks = $breaks;
+            }
+        }
+        $tally = $this->tally();
+        $this->recordResult($tally['teams'][$this->team1_id], $tally['teams'][$this->team2_id], $tally['players']);
     }
 
     /** played, live, pending (it has started, but nobody has saved its result) or upcoming */
@@ -299,6 +354,10 @@ class Game extends Model
         DB::transaction(function () {
             $this->results()->get()->each->delete();
             $this->playerStats()->delete();
+            // The match goes on from where it finished, so the time since then is a pause
+            if ($end = $this->finishedAt()) {
+                $this->breaks = [...$this->breaks ?? [], [$end->getTimestamp(), null]];
+            }
             $this->played_at = null;
             $this->save();
         });
