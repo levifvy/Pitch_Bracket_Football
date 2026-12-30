@@ -1,10 +1,11 @@
 @extends('layouts.plantilla')
 
 @section('content')
-    @include('results.partials.header', ['title' => 'Results by player', 'description' => 'All the players, ranked by merit.'])
+    @include('results.partials.header', ['title' => 'Results by player', 'description' => $event ? 'What each player did in the event, ranked by merit.' : 'All the players of the league, ranked by merit.'])
 
     <x-filters>
-        <x-filter-select name="category" label="Category" all="All categories" :options="$categories->pluck('name', 'id')" />
+        @if ($event)<input type="hidden" name="event" value="{{ $event->id }}">@endif
+        <x-filter-select name="category" :label="$event ? 'Championship' : 'Category'" :all="$event ? 'All championships' : 'All categories'" :options="$names" />
         <x-filter-select name="position" label="Position" all="All positions" :options="collect(App\Models\Player::POSITIONS)->mapWithKeys(fn ($position) => [$position => str_replace('_', ' ', $position)])" />
     </x-filters>
 
@@ -44,7 +45,7 @@
                                 </a>
                             </td>
                             <td class="max-lg:hidden">
-                                <a href="{{ route('teams.show', $player->team) }}" class="block">{{ $player->team->name }}<span class="block text-xs text-gray-600">{{ $player->team->category->name }}</span></a>
+                                <a href="{{ route('teams.show', $player->team) }}" class="block">{{ $player->team->name }}@unless ($event)<span class="block text-xs text-gray-600">{{ $player->team->category->name }}</span>@endunless</a>
                             </td>
                             <td class="num max-sm:hidden">{{ $player->played }}</td>
                             <td class="num max-md:hidden">{{ $player->wins }}</td>

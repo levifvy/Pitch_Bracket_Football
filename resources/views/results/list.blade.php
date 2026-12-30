@@ -5,11 +5,12 @@
 
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <x-filters class="mb-0 grow">
+            @if ($event)<input type="hidden" name="event" value="{{ $event->id }}">@endif
             <x-filter-select name="team" label="Team" all="All teams" :options="$teams->pluck('name', 'id')" />
         </x-filters>
-        @auth
+        @if (! $event && auth()->check())
             <a href="{{ route('results.create') }}" class="btn btn-secondary"><x-icon name="plus" class="size-4" />Manual result</a>
-        @endauth
+        @endif
     </div>
 
     @if ($selected)
@@ -40,7 +41,7 @@
                             <td>
                                 <a href="{{ route('results.show', $result) }}" class="block">
                                     <span class="block font-semibold text-gray-900">{{ $result->team->name }}</span>
-                                    <span class="block text-xs text-gray-600">{{ $result->category->name }}@if ($result->rival())<span class="md:hidden">, vs {{ $result->rival()->name }}</span>@endif</span>
+                                    <span class="block text-xs text-gray-600">{{ $names[$result->category_id] ?? $result->category->name }}@if ($result->rival())<span class="md:hidden">, vs {{ $result->rival()->name }}</span>@endif</span>
                                 </a>
                             </td>
                             <td class="max-md:hidden">

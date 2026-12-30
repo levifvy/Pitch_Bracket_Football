@@ -29,7 +29,7 @@ La interfaz está en inglés.
 
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
 - **Marcador:** cada partido tiene marcador, panel de tiempos en directo y estadísticas de los jugadores que participaron.
-- **Resultados:** clasificación general, por categoría, por equipo y por jugador.
+- **Resultados:** clasificación general, por categoría, por equipo y por jugador, de la liga o del evento que se elija.
 - **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
@@ -190,6 +190,8 @@ Un equipo puede jugar varios campeonatos de varios eventos sin dejar su categor�
 Los jugadores de los equipos nuevos, sus posiciones y el calendario se generan solos. La simulación juega la siguiente jornada o todas, y anota cada gol, falta y tarjeta en el registro del partido. Influyen la fuerza de cada equipo, el campo propio, la posición de los jugadores y el formato: con menos jugadores, los partidos son más cortos y tienen más goles. Solo se simulan partidos cuya fecha ya ha pasado.
 
 Las clasificaciones de un evento usan los puntos habituales: 3 por victoria y 1 por empate. Los desempates se resuelven por diferencia de goles, goles a favor y menos tarjetas. Si los equipos no han jugado el mismo número de partidos, la general se ordena por puntos por partido.
+
+En **Results**, el selector **Show the results of** muestra solo un evento en las cuatro pestañas. Los eventos propios salen primero. El botón **Results** de la página del evento lleva ahí directamente.
 
 Los eventos no cambian las clasificaciones, las listas ni los totales del resto de la aplicación.
 

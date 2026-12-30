@@ -125,11 +125,11 @@ class Team extends Model
     /**
      * Adds played, wins, draws, losses and goals_against to each team. Results without the rival's
      * goals, such as the carried over totals, don't say how the match ended: incomplete tells who has any.
-     * With a championship, only what they did in it.
+     * With championships, only what they did in them.
      */
-    public function scopeWithRecord(Builder $query, ?int $championship = null): void
+    public function scopeWithRecord(Builder $query, ?array $championships = null): void
     {
-        $counted = fn ($query) => $championship ? $query->where('results.category_id', $championship) : $query->counted();
+        $counted = fn ($query) => $championships !== null ? $query->whereIn('results.category_id', $championships) : $query->counted();
         $results = fn (?int $outcome = null) => fn ($query) => $counted($query)->whereNotNull('goals_against')
             ->when($outcome !== null, fn ($query) => $query->where('match_results', $outcome));
 

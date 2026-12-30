@@ -63,6 +63,13 @@ class Result extends Model
             ->when($home, fn ($query) => $query->orWhere('results.category_id', $home), fn ($query) => $query->orWhereColumn('results.category_id', 'teams.category_id')));
     }
 
+    /** What each team adds up to in these results */
+    public function scopeTotals(Builder $query): void
+    {
+        $query->groupBy('team_id')->select('team_id')
+            ->selectRaw(collect(Team::TOTALS)->map(fn ($column) => "SUM($column) AS $column")->implode(', '));
+    }
+
     /** Works out who won and the score */
     public function settle(): static
     {
