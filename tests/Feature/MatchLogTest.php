@@ -48,24 +48,17 @@ class MatchLogTest extends TestCase
         return $this->post(route('games.clock', $this->game), ['action' => $action]);
     }
 
-    private function log(string $type, Player|Team $who, ?string $time = null)
+    private function log(string $type, Player|Team $who, ?int $minute = null)
     {
         $who = $who instanceof Player ? "$who->team_id-$who->id" : "$who->id-";
 
-        return $this->post(route('games.events.store', $this->game), ['type' => $type, 'who' => $who, 'happened_at' => $time]);
-    }
-
-    private function save(array $home = [], array $away = [], array $players = [])
-    {
-        $none = ['goals' => 0, 'fouls_commited' => 0, 'yellow_cards' => 0, 'red_cards' => 0];
-
-        return $this->put(route('games.result.update', $this->game), ['home' => [...$none, ...$home], 'away' => [...$none, ...$away], 'players' => $players]);
+        return $this->post(route('games.events.store', $this->game), ['type' => $type, 'who' => $who, 'minute' => $minute]);
     }
 
     public function test_a_live_match_records_who_did_what_and_when(): void
     {
         $this->game->update(['game_date' => now()->addDays(3)]);
-        $this->log('goal', $this->ana)->assertSessionHasErrorsIn('event', 'happened_at');
+        $this->log('goal', $this->ana, 5)->assertSessionHasErrorsIn('event', 'minute');
         $this->clock('start')->assertSessionHas('success');
         $this->assertSame('live', $this->game->refresh()->status());
         $this->assertSame('2026-12-30 18:00:00', $this->game->game_date->toDateTimeString());
@@ -91,60 +84,125 @@ class MatchLogTest extends TestCase
         $this->get(route('games.show', $this->game))->assertOk()
             ->assertSeeInOrder(['Kick-off', "23'", 'Goal', $this->ana->full_name, '30 Dec 2026, 18:22:10', 'Clock paused', 'Play resumed', "51'", 'Foul', $this->eva->full_name], false);
 
-        // Nothing counts until the result is saved
+        // Nothing counts until the match finishes
         $this->assertSame(0, $this->home->fresh()->score);
-        $this->save(['goals' => 1], ['fouls_commited' => 1, 'red_cards' => 1], [
-            $this->ana->id => ['played' => 1, 'goals' => 1, 'rating' => 8],
-            $this->eva->id => ['played' => 1, 'fouls_commited' => 1, 'red_cards' => 1],
-        ])->assertSessionHasNoErrors();
+        $this->travelTo('2026-12-30 19:45:20');
+        $this->clock('pause');
+        $this->travelTo('2026-12-30 19:50:00');
+        $this->clock('finish')->assertSessionHas('success');
         $this->assertSame('played', $this->game->refresh()->status());
         $this->assertSame(15, $this->home->fresh()->score);
+        $this->assertDatabaseHas('player_stats', ['player_id' => $this->eva->id, 'fouls_commited' => 1, 'red_cards' => 1]);
+
+        // 45 minutes, and 45:20 after a break of 15. The last pause doesn't count either
+        $this->travel(3)->days();
+        $this->assertSame(90 * 60 + 20, $this->game->playedSeconds());
+        $this->get(route('games.show', $this->game))->assertOk()
+            ->assertSeeInOrder(['01:30:20', '18:00:00', '19:50:00', 'Pause 1', '18:45:00', '19:00:00', '15:00', 'Pause 2', '19:45:20', '04:40', 'Full time, '], false)
+            ->assertDontSee('value="finish"', false);
         $this->get(route('players.show', $this->ana))->assertSee("Goal 23' (18:22)");
         $this->clock('pause')->assertSessionHas('info');
+        $this->clock('finish')->assertSessionHas('info');
     }
 
-    public function test_the_result_must_match_the_log(): void
+    public function test_the_time_is_always_the_real_one_during_the_match(): void
+    {
+        $this->clock('start');
+        $this->travel(150)->seconds();
+        $this->post(route('games.events.store', $this->game), ['type' => 'goal', 'who' => "{$this->home->id}-{$this->ana->id}", 'minute' => 1, 'happened_at' => '2026-12-30 18:00:10'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-30 18:02:30', GameEvent::sole()->happened_at->toDateTimeString());
+        $this->get(route('games.show', $this->game))->assertOk()->assertDontSee('name="minute"', false)->assertDontSee('datetime-local');
+    }
+
+    public function test_the_result_is_what_the_log_adds_up_to(): void
     {
         $this->clock('start');
         $this->log('goal', $this->ana);
         $this->log('own_goal', $this->ana);
-        $this->log('goal', $this->away);
+        $this->log('goal', $this->away)->assertSessionHasErrorsIn('event', 'who');
+        $this->eva->delete();
+        $this->log('goal', $this->away)->assertSessionHasNoErrors();
 
         $tally = $this->get(route('games.show', $this->game))->assertOk()->viewData('tally');
         $this->assertSame([1, 2], array_column($tally['teams'], 'goals'));
-
-        $ana = [$this->ana->id => ['played' => 1, 'goals' => 1]];
-        $this->save(['goals' => 1], ['goals' => 1], $ana)->assertSessionHasErrors('players');
-        $this->save(['goals' => 1], ['goals' => 2])->assertSessionHasErrors('players');
-        $this->assertFalse($this->game->refresh()->isPlayed());
-
-        $this->save(['goals' => 1], ['goals' => 2], $ana)->assertSessionHasNoErrors();
+        $this->clock('finish');
+        $this->assertSame([1, 2], [$this->game->refresh()->goalsOf($this->home->id), $this->game->goalsOf($this->away->id)]);
         $this->assertDatabaseHas('player_stats', ['player_id' => $this->ana->id, 'goals' => 1]);
         $this->assertSame(-1, $this->home->fresh()->match_results);
     }
 
-    public function test_events_added_later_explain_or_update_a_saved_result(): void
+    public function test_a_match_nobody_finished_and_one_that_goes_on(): void
+    {
+        $this->clock('start');
+        $this->travel(9)->hours();
+        $this->clock('pause')->assertSessionHas('info');
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Not finished');
+        $this->clock('finish')->assertSessionHas('success');
+        $this->assertSame(Game::MAX_HOURS * 3600, $this->game->refresh()->playedSeconds());
+
+        // Without its result, a match goes on from where it finished
+        $other = $this->game = Game::create([...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => now()]);
+        $this->clock('start');
+        $this->travel(10)->minutes();
+        $this->clock('finish');
+        $this->travel(5)->minutes();
+        $this->delete(route('games.result.destroy', $other));
+        $this->assertTrue($other->refresh()->isPaused());
+        $this->clock('resume');
+        $this->travel(1)->minutes();
+        $this->assertSame(11 * 60, $other->refresh()->playedSeconds());
+    }
+
+    public function test_matches_without_clock_are_written_down_later(): void
     {
         $this->game->update(['game_date' => now()->subDay()]);
-        $this->save(['goals' => 2], [], [$this->ana->id => ['played' => 1, 'rating' => 9]]);
-        $goals = fn () => [$this->game->refresh()->goalsOf($this->home->id), $this->ana->stats()->sole()->goals];
-        $this->log('goal', $this->ana)->assertSessionHasErrorsIn('event', 'happened_at');
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Already played without the clock?')->assertSee('name="minute"', false);
+        $this->log('goal', $this->ana)->assertSessionHasErrorsIn('event', 'minute');
+        $this->log('goal', $this->ana, 12)->assertSessionHasNoErrors();
+        $this->assertSame(12, $this->game->refresh()->minuteOf(GameEvent::sole()));
+        $this->clock('finish')->assertSessionHas('success');
+        $this->assertSame([1, null], [$this->game->refresh()->goalsOf($this->home->id), $this->game->finishedAt()]);
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Nobody used the clock');
+
+        // What is added or deleted later changes the result too
+        $this->log('own_goal', $this->eva, 30);
+        $this->assertSame(2, $this->game->refresh()->goalsOf($this->home->id));
+        $this->assertDatabaseHas('player_stats', ['player_id' => $this->eva->id, 'goals' => 0]);
+        $this->delete(route('games.events.destroy', [$this->game, $this->game->events()->first()]))->assertSessionHas('event');
+        $this->assertSame(1, $this->game->refresh()->goalsOf($this->home->id));
+    }
+
+    public function test_events_explain_a_result_that_was_written_by_hand(): void
+    {
+        $this->game->update(['game_date' => now()->subDay()]);
+        $none = ['goals' => 0, 'fouls_commited' => 0, 'yellow_cards' => 0, 'red_cards' => 0];
+        $this->game->recordResult([...$none, 'goals' => 2], $none, [$this->ana->id => ['rating' => 9]]);
 
         // Two of the three goals were already in the result
         foreach ([[2, 1], [2, 2], [3, 3]] as $i => $expected) {
-            $this->log('goal', $this->ana, "2026-12-29 18:1$i:00")->assertSessionHasNoErrors();
-            $this->assertEquals($expected, $goals());
+            $this->log('goal', $this->ana, 10 + $i)->assertSessionHasNoErrors();
+            $this->assertEquals($expected, [$this->game->refresh()->goalsOf($this->home->id), $this->ana->stats()->sole()->goals]);
         }
         $this->assertSame(9, $this->ana->stats()->sole()->rating);
         $this->assertSame(25, $this->home->fresh()->score);
+    }
 
-        $this->delete(route('games.events.destroy', [$this->game, $this->game->events()->first()]))->assertSessionHas('event');
-        $this->assertEquals([2, 2], $goals());
+    public function test_events_added_after_the_match_respect_its_pauses(): void
+    {
+        $this->clock('start');
+        $this->travelTo('2026-12-30 18:45:00');
+        $this->clock('pause');
+        $this->travelTo('2026-12-30 19:00:00');
+        $this->clock('resume');
+        $this->travelTo('2026-12-30 19:45:30');
+        $this->clock('finish');
 
-        // Whoever hadn't been marked as a player took part after all
-        $this->log('own_goal', $this->eva, '2026-12-29 18:30:00');
-        $this->assertSame(3, $this->game->refresh()->goalsOf($this->home->id));
-        $this->assertDatabaseHas('player_stats', ['player_id' => $this->eva->id, 'goals' => 0]);
+        $this->log('goal', $this->ana, 92)->assertSessionHasErrorsIn('event', 'minute');
+        foreach ([1 => '18:00:00', 45 => '18:44:00', 46 => '19:00:00', 91 => '19:45:00'] as $minute => $time) {
+            $this->log('goal', $this->ana, $minute)->assertSessionHasNoErrors();
+            $event = GameEvent::latest('id')->first();
+            $this->assertSame([$time, $minute], [$event->happened_at->format('H:i:s'), $this->game->refresh()->minuteOf($event)]);
+        }
     }
 
     public function test_events_are_validated(): void
@@ -156,17 +214,15 @@ class MatchLogTest extends TestCase
         $this->log('goal', $stranger)->assertSessionHasErrorsIn('event', 'who');
         $this->post(route('games.events.store', $this->game), ['type' => 'goal', 'who' => $this->home->id . '-' . $this->eva->id])->assertSessionHasErrorsIn('event', 'who');
         $this->log('corner', $this->ana)->assertSessionHasErrorsIn('event', 'type');
-        $this->log('goal', $this->ana, '2026-12-30 18:31:00')->assertSessionHasErrorsIn('event', 'happened_at');
-        $this->log('goal', $this->ana, '2026-12-30 17:59:00')->assertSessionHasErrorsIn('event', 'happened_at');
         $this->assertDatabaseCount('game_events', 0);
 
-        $this->log('yellow_card', $this->ana, '2026-12-30 18:10:00');
-        $this->log('yellow_card', $this->ana, '2026-12-30 18:20:00')->assertSessionHas('event', fn ($text) => str_contains($text, 'red card too'));
+        $this->log('yellow_card', $this->ana);
+        $this->travel(5)->minutes();
+        $this->log('yellow_card', $this->ana)->assertSessionHas('event', fn ($text) => str_contains($text, 'red card too'));
         $this->log('yellow_card', $this->ana)->assertSessionHasErrorsIn('event', 'type');
-        $this->log('red_card', $this->ana, '2026-12-30 18:15:00')->assertSessionHasErrorsIn('event', 'happened_at');
-        $this->log('red_card', $this->ana, '2026-12-30 18:20:00')->assertSessionHasNoErrors();
-        $this->log('foul', $this->ana, '2026-12-30 18:25:00')->assertSessionHasErrorsIn('event', 'who');
-        $this->log('foul', $this->ana, '2026-12-30 18:05:00')->assertSessionHasNoErrors();
+        $this->log('red_card', $this->ana)->assertSessionHasNoErrors();
+        $this->travel(1)->minutes();
+        $this->log('foul', $this->ana)->assertSessionHasErrorsIn('event', 'who');
 
         // With events, the match can't be reset, moved or given other teams
         $this->clock('reset')->assertSessionHas('info');
@@ -174,6 +230,14 @@ class MatchLogTest extends TestCase
         $this->put(route('games.update', $this->game), [...$data, 'venue' => 'Campo 1'])->assertSessionHasNoErrors();
         $this->put(route('games.update', $this->game), [...$data, 'game_date' => '2026-12-30T17:00'])->assertSessionHasErrors('game_date');
         $this->put(route('games.update', $this->game), [...$data, 'team2_id' => $stranger->team_id])->assertSessionHasErrors('category_id');
+
+        // Once it has finished, the order between what happened matters too
+        $this->clock('finish');
+        $this->log('foul', $this->eva, 20);
+        $this->log('red_card', $this->eva, 10)->assertSessionHasErrorsIn('event', 'minute');
+        $this->log('red_card', $this->eva, 20)->assertSessionHasNoErrors();
+        $this->log('foul', $this->eva, 25)->assertSessionHasErrorsIn('event', 'who');
+        $this->log('foul', $this->eva, 5)->assertSessionHasNoErrors();
     }
 
     public function test_only_whoever_saves_the_result_changes_the_log(): void
@@ -188,7 +252,7 @@ class MatchLogTest extends TestCase
         $this->clock('pause')->assertForbidden();
         $this->log('goal', $this->ana)->assertForbidden();
         $this->delete(route('games.events.destroy', [$this->game, $event]))->assertForbidden();
-        $this->get(route('games.show', $this->game))->assertOk()->assertSee($this->ana->full_name)->assertDontSee('Add to the log');
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee($this->ana->full_name)->assertDontSee('What happened?');
         $this->assertModelExists($event);
 
         // Deleting the player keeps the goal

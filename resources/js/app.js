@@ -45,6 +45,27 @@ Alpine.data('teamPicker', ({ selected = [], names = '', replace = false, exclude
     };
 });
 
+// Counts the time played since the page was loaded, unless the match is stopped
+Alpine.data('matchClock', (seconds, running) => ({
+    seconds,
+    timer: null,
+    get clock() {
+        return [Math.floor(this.seconds / 3600), Math.floor(this.seconds / 60) % 60, this.seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+    },
+    get minute() {
+        return Math.floor(this.seconds / 60) + 1;
+    },
+    init() {
+        if (running) {
+            const from = Date.now() - seconds * 1000;
+            this.timer = setInterval(() => (this.seconds = Math.floor((Date.now() - from) / 1000)), 1000);
+        }
+    },
+    destroy() {
+        clearInterval(this.timer);
+    },
+}));
+
 // The championships of a new event can be added and removed before it's created
 Alpine.data('championshipList', (count) => {
     let next = count;
@@ -97,10 +118,29 @@ dialog?.querySelector('[data-confirm-accept]').addEventListener('click', () => {
 // that is being written
 document.querySelector('[data-result-form]')?.addEventListener('input', () => {
     document.querySelectorAll('[data-leaves-result]').forEach((form) => {
-        form.dataset.confirm = "The changes you've made to the result below aren't saved and will be lost.";
+        form.dataset.confirm = "The changes you've made to the players below aren't saved and will be lost.";
         form.dataset.confirmLabel = 'Continue';
     });
 }, { once: true });
+
+// While a match is being played, whoever has its page open sees what others write down
+const match = document.querySelector('#match[data-follow]');
+if (match) {
+    const update = async () => {
+        if (document.hidden || dialog?.open) return;
+        const response = await fetch(location.pathname).catch(() => null);
+        if (!response?.ok) return;
+        const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('match');
+        if (!fresh || fresh.dataset.version === match.dataset.version || dialog?.open) return;
+        if (fresh.dataset.status !== match.dataset.status) {
+            location.reload();
+            return;
+        }
+        match.dataset.version = fresh.dataset.version;
+        match.querySelectorAll('[data-live]').forEach((part) => part.replaceWith(fresh.querySelector(`[data-live="${part.dataset.live}"]`)));
+    };
+    setInterval(update, 10000);
+}
 
 // The saved theme is applied in the page head, before anything is drawn
 document.querySelectorAll('[data-theme-toggle]').forEach((button) => {

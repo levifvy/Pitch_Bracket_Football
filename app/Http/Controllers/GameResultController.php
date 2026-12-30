@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Game;
-use App\Models\Player;
 use App\Models\PlayerStat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,44 +10,38 @@ use Illuminate\Validation\ValidationException;
 
 class GameResultController extends Controller
 {
-    private const LABELS = ['goals' => 'goals', 'fouls_commited' => 'fouls', 'yellow_cards' => 'yellow cards', 'red_cards' => 'red cards'];
-
+    /** Who took part in a finished match, and their ratings. The figures come from the match log */
     public function update(Request $request, Game $game)
     {
         Gate::authorize('save-result', $game);
-
-        $rules = ['players' => 'nullable|array', 'players.*' => 'array', 'players.*.played' => 'nullable|boolean'];
-        $attributes = [];
-        foreach (self::LABELS as $stat => $label) {
-            foreach (['home', 'away'] as $side) {
-                $rules["$side.$stat"] = 'required|integer|between:0,99';
-                $attributes["$side.$stat"] = $label;
-            }
-            $rules["players.*.$stat"] = 'nullable|integer|between:0,' . (['yellow_cards' => 2, 'red_cards' => 1][$stat] ?? 99);
-            $attributes["players.*.$stat"] = "player's $label";
+        if (! $game->isPlayed()) {
+            return redirect()->route('games.show', $game)->with('error', 'Finish the match before saying who played.');
         }
-        $rules['players.*.rating'] = 'nullable|integer|between:1,10';
-        $attributes['players.*.rating'] = "player's rating";
-        $data = $request->validate($rules, [], $attributes);
-        $home = array_map(intval(...), $data['home']);
-        $away = array_map(intval(...), $data['away']);
 
-        // Only the players who took part are saved
-        $players = collect($data['players'] ?? [])
-            ->filter(fn ($row) => array_filter($row))
-            ->map(fn ($row) => [
-                ...collect(PlayerStat::STATS)->mapWithKeys(fn ($stat) => [$stat => (int) ($row[$stat] ?? 0)]),
-                'rating' => $row['rating'] ?? null,
-            ]);
-        // Whoever is in the match log took part, even if nobody marked them
-        foreach ($game->tally()['players'] as $id => $stats) {
-            $players[$id] ??= [...array_fill_keys(PlayerStat::STATS, 0), 'rating' => null];
+        $data = $request->validate([
+            'players' => 'nullable|array',
+            'players.*' => 'array',
+            'players.*.played' => 'nullable|boolean',
+            'players.*.rating' => 'nullable|integer|between:1,10',
+        ], [], ['players.*.rating' => "player's rating"]);
+        $marked = collect($data['players'] ?? [])->filter(fn ($row) => array_filter($row));
+
+        $teams = $game->teamsOfPlayers($marked->keys()->all());
+        if ($marked->keys()->contains(fn ($id) => ! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true))) {
+            throw ValidationException::withMessages(['players' => 'One of the players doesn\'t belong to these teams.']);
         }
-        $this->checkPlayers($game, $players, $home, $away);
 
-        $game->recordResult($home, $away, $players->all());
+        // Whoever did something in the match took part, even if nobody marks them
+        $saved = $game->playerStats->keyBy('player_id')->map->only(PlayerStat::STATS);
+        $active = $saved->filter(fn ($stats) => array_filter($stats))->keys()->merge(array_keys($game->tally()['players']));
+        $players = $marked->keys()->merge($active)->unique()->mapWithKeys(fn ($id) => [$id => [
+            ...$saved[$id] ?? array_fill_keys(PlayerStat::STATS, 0),
+            'rating' => $marked[$id]['rating'] ?? null,
+        ]]);
+        $figures = fn ($teamId) => $game->results->firstWhere('team_id', $teamId)->only(PlayerStat::STATS);
+        $game->recordResult($figures($game->team1_id), $figures($game->team2_id), $players->all());
 
-        return redirect()->route('games.show', $game)->with('success', 'Result saved successfully.');
+        return redirect()->route('games.show', $game)->with('success', 'Players saved successfully.');
     }
 
     public function destroy(Game $game)
@@ -57,36 +50,5 @@ class GameResultController extends Controller
         $game->clearResult();
 
         return redirect()->route('games.show', $game)->with('success', 'Result deleted successfully.');
-    }
-
-    private function checkPlayers(Game $game, $players, array $home, array $away): void
-    {
-        $teams = $game->teamsOfPlayers($players->keys()->all());
-        $log = $game->tally();
-
-        foreach ($players->keys() as $id) {
-            if (! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true)) {
-                throw ValidationException::withMessages(['players' => 'One of the players doesn\'t belong to these teams.']);
-            }
-        }
-
-        foreach ($log['players'] as $id => $stats) {
-            foreach (self::LABELS as $stat => $label) {
-                if ($players[$id][$stat] < $stats[$stat]) {
-                    $name = Player::find($id)->full_name;
-                    throw ValidationException::withMessages(['players' => "The match log has $stats[$stat] $label for $name. Write at least that many, or delete them from the log."]);
-                }
-            }
-        }
-
-        foreach ([[$game->team1, $home], [$game->team2, $away]] as [$team, $totals]) {
-            $squad = $players->filter(fn ($stats, $id) => $teams[$id] === $team->id);
-            foreach (self::LABELS as $stat => $label) {
-                // Fewer is fine: own goals, for example, belong to no player of the team
-                if ($squad->sum($stat) + $log['others'][$team->id][$stat] > $totals[$stat]) {
-                    throw ValidationException::withMessages(['players' => "The players of $team->name and the match log add up to more $label than the team."]);
-                }
-            }
-        }
     }
 }

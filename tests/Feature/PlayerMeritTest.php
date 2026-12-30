@@ -29,7 +29,10 @@ class PlayerMeritTest extends TestCase
         $save = function (array $homeStats, array $awayStats, array $players) use ($category, $home, $away, $none) {
             $game = Game::create(['category_id' => $category->id, 'team1_id' => $home->id, 'team2_id' => $away->id, 'game_date' => now()->subDay()]);
 
-            return $this->put(route('games.result.update', $game), ['home' => [...$none, ...$homeStats], 'away' => [...$none, ...$awayStats], 'players' => $players]);
+            $played = array_map(fn ($stats) => array_diff_key($stats, ['played' => 1, 'rating' => 1]), $players);
+            $game->recordResult([...$none, ...$homeStats], [...$none, ...$awayStats], $played);
+
+            return $this->put(route('games.result.update', $game), ['players' => $players]);
         };
         $save(['goals' => 1, 'fouls_commited' => 1, 'yellow_cards' => 1], [], [
             $striker->id => ['played' => 1, 'goals' => 1, 'fouls_commited' => 1, 'yellow_cards' => 1],
@@ -37,7 +40,6 @@ class PlayerMeritTest extends TestCase
             $rival->id => ['played' => 1, 'rating' => 2],
         ])->assertSessionHasNoErrors();
         $save([], [], [$keeper->id => ['played' => 1, 'rating' => 7], $rival->id => ['played' => 1]])->assertSessionHasNoErrors();
-        $save([], [], [$keeper->id => ['played' => 1, 'rating' => 11]])->assertSessionHasErrors("players.$keeper->id.rating");
 
         $players = $this->get(route('results.players'))->assertOk()->viewData('players');
         $this->assertSame([$keeper->id, $striker->id, $rival->id, $absent->id], $players->modelKeys());

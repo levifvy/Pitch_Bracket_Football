@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\Gate;
 
 class GameClockController extends Controller
 {
-    /** Starts, pauses, resumes or resets the match */
+    /** Starts, pauses, resumes, finishes or resets the match */
     public function __invoke(Request $request, Game $game)
     {
         Gate::authorize('save-result', $game);
-        $action = $request->validate(['action' => 'required|in:start,pause,resume,reset'])['action'];
+        $action = $request->validate(['action' => 'required|in:start,pause,resume,finish,reset'])['action'];
 
         // Nothing changes if somebody else has just done the same
         return redirect()->route('games.show', $game)->with(...$game->moveClock($action)
-            ? ['success', ['start' => 'The match has started.', 'pause' => 'The clock is paused.', 'resume' => 'The match goes on.', 'reset' => 'The clock is back to zero.'][$action]]
+            ? ['success', ['start' => 'The match has started.', 'pause' => 'The clock is paused.', 'resume' => 'The match goes on.', 'finish' => 'The match has finished and its result is saved.', 'reset' => 'The clock is back to zero.'][$action]]
             : ['info', 'The clock had already changed. This is how it is now.']);
     }
 }
