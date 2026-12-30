@@ -21,7 +21,9 @@ class TournamentController extends Controller
 {
     public const SIZES = [5, 6, 7, 8, 11];
 
-    private const MAX_CHAMPIONSHIPS = 6;
+    public const MAX_CHAMPIONSHIPS = 6;
+
+    private const BLANK = ['name' => '', 'players_per_team' => 11, 'legs' => 1, 'teams' => ''];
 
     public function index()
     {
@@ -30,7 +32,7 @@ class TournamentController extends Controller
         return view('events.index', compact('tournaments'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $championships = collect(TournamentBuilder::LEVELS)->map(fn ($size, $level) => [
             'name' => $level,
@@ -38,19 +40,27 @@ class TournamentController extends Controller
             'legs' => 1,
             'teams' => implode("\n", TournamentBuilder::suggestTeams($level)),
         ])->values()->all();
+        // After an error there may be more or fewer than those suggested
+        if (is_array($old = $request->old('championships'))) {
+            $championships = array_map(fn ($row) => [...self::BLANK, ...array_filter((array) $row, fn ($value) => $value !== null)], array_values($old));
+        }
 
-        return view('events.create', compact('championships'));
+        return view('events.create', ['championships' => $championships, 'blank' => self::BLANK, 'teamOptions' => Team::options()]);
     }
 
     public function store(Request $request, TournamentBuilder $builder)
     {
+        // Some may have been removed from the form, and the errors need consecutive numbers
+        if (is_array($request->championships)) {
+            $request->merge(['championships' => array_values($request->championships)]);
+        }
         $data = $request->validate([
             'name' => 'required|string|max:60|unique:tournaments',
             'starts_on' => 'nullable|date|after:2000-01-01|before:2100-01-01',
             'championships' => 'required|array|between:1,' . self::MAX_CHAMPIONSHIPS,
             ...$this->championshipRules('championships.*.'),
         ], attributes: $this->championshipNames('championships.*.'));
-        $championships = $this->checkChampionships(array_values($data['championships']), fn ($i, $field) => "championships.$i.$field");
+        $championships = $this->checkChampionships($data['championships'], fn ($i, $field) => "championships.$i.$field");
 
         $tournament = DB::transaction(function () use ($request, $data, $championships, $builder) {
             $tournament = Tournament::createFor($request->user(), ['name' => $data['name']]);
@@ -70,12 +80,14 @@ class TournamentController extends Controller
         $standings = $tournament->standings();
         $byCategory = $standings->groupBy('category_id');
         $games = $tournament->games()->with(['team1', 'team2', 'results'])->orderBy('round')->orderBy('game_date')->get()->groupBy('category_id');
-        $players = Player::with('team.category.tournament')->whereIn('team_id', $standings->modelKeys())->withMerit()->whereNotNull('totals.played');
+        $players = Player::with('team')->whereIn('team_id', $standings->modelKeys())->withMerit($tournament->categories->modelKeys())->whereNotNull('totals.played');
         $scorers = (clone $players)->where('totals.goals', '>', 0)->orderByDesc('totals.goals')->orderByDesc('totals.merit')->orderBy('players.id')->take(5)->get();
         $best = $players->ranked()->take(5)->get();
         $playable = MatchSimulator::playable($tournament)->count();
 
-        return view('events.show', compact('tournament', 'standings', 'byCategory', 'games', 'scorers', 'best', 'playable'));
+        $teamOptions = Gate::allows('manage', $tournament) ? Team::options() : null;
+
+        return view('events.show', compact('tournament', 'standings', 'byCategory', 'games', 'scorers', 'best', 'playable', 'teamOptions'));
     }
 
     public function update(Request $request, Tournament $tournament)
@@ -114,7 +126,7 @@ class TournamentController extends Controller
         Gate::authorize('manage', $tournament);
         $championship = ['name' => '', 'players_per_team' => 11, 'legs' => 1, 'teams' => implode("\n", TournamentBuilder::suggestTeams(''))];
 
-        return view('events.championship', compact('tournament', 'championship'));
+        return view('events.championship', ['tournament' => $tournament, 'championship' => $championship, 'teamOptions' => Team::options()]);
     }
 
     public function storeChampionship(Request $request, Tournament $tournament, TournamentBuilder $builder)
@@ -166,7 +178,9 @@ class TournamentController extends Controller
             "{$prefix}name" => 'required|string|max:40',
             "{$prefix}players_per_team" => ['required', 'integer', Rule::in(self::SIZES)],
             "{$prefix}legs" => 'required|integer|in:1,2',
-            "{$prefix}teams" => 'required|string|max:1000',
+            "{$prefix}teams" => 'nullable|string|max:1000',
+            "{$prefix}team_ids" => 'nullable|array|max:' . TournamentBuilder::MAX_TEAMS,
+            "{$prefix}team_ids.*" => 'integer|exists:teams,id',
         ];
     }
 
@@ -175,7 +189,7 @@ class TournamentController extends Controller
         return ["{$prefix}name" => 'name', "{$prefix}players_per_team" => 'players per team', "{$prefix}legs" => 'format', "{$prefix}teams" => 'teams'];
     }
 
-    /** Turns the text with one team per line into a list, and checks that no name is repeated */
+    /** Turns the text with one new team per line into a list, and checks that no name is repeated */
     private function checkChampionships(array $championships, callable $field, ?Tournament $tournament = null): array
     {
         $errors = [];
@@ -189,15 +203,17 @@ class TournamentController extends Controller
             }
             $names[$key] = true;
 
-            $teams = array_values(array_filter(array_map(trim(...), preg_split('/\R/u', $settings['teams'])), fn ($team) => $team !== ''));
+            $teams = array_values(array_filter(array_map(trim(...), preg_split('/\R/u', $settings['teams'] ?? '')), fn ($team) => $team !== ''));
+            $ids = array_values(array_unique(array_map(intval(...), $settings['team_ids'] ?? [])));
+            $count = count($teams) + count($ids);
             $error = match (true) {
-                count($teams) < TournamentBuilder::MIN_TEAMS, count($teams) > TournamentBuilder::MAX_TEAMS => 'Write between ' . TournamentBuilder::MIN_TEAMS . ' and ' . TournamentBuilder::MAX_TEAMS . ' teams, one per line. There are ' . count($teams) . '.',
-                max(array_map(mb_strlen(...), $teams)) > 50 => 'The name of a team can have up to 50 characters.',
+                $count < TournamentBuilder::MIN_TEAMS, $count > TournamentBuilder::MAX_TEAMS => 'Choose or write between ' . TournamentBuilder::MIN_TEAMS . ' and ' . TournamentBuilder::MAX_TEAMS . " teams. There are $count.",
+                max([0, ...array_map(mb_strlen(...), $teams)]) > 50 => 'The name of a team can have up to 50 characters.',
                 default => null,
             };
             foreach ($teams as $team) {
                 if (isset($used[TournamentBuilder::key($team)])) {
-                    $error ??= "There is already a team called $team. Choose another name.";
+                    $error ??= "There is already a team called $team. Pick it from your teams or choose another name.";
                 }
                 $used[TournamentBuilder::key($team)] = true;
             }
@@ -205,6 +221,7 @@ class TournamentController extends Controller
                 $errors[$field($i, 'teams')] = $error;
             }
             $championships[$i]['teams'] = $teams;
+            $championships[$i]['team_ids'] = $ids;
             $championships[$i]['players_per_team'] = (int) $settings['players_per_team'];
             $championships[$i]['legs'] = (int) $settings['legs'];
         }

@@ -53,12 +53,12 @@ class Player extends Model
         return $this->hasMany(GameEvent::class);
     }
 
-    /** Adds played, wins, goals, fouls_commited, yellow_cards, red_cards, rating (the average) and merit */
-    public function scopeWithMerit(Builder $query): void
+    /** Adds played, wins, goals, fouls_commited, yellow_cards, red_cards, rating (the average) and merit. See PlayerStat::totals() */
+    public function scopeWithMerit(Builder $query, ?array $championships = null): void
     {
         $totals = ['played', 'wins', ...PlayerStat::STATS, 'merit'];
 
-        $query->leftJoinSub(PlayerStat::totals(), 'totals', 'totals.player_id', '=', 'players.id')
+        $query->leftJoinSub(PlayerStat::totals($championships), 'totals', 'totals.player_id', '=', 'players.id')
             ->select('players.*', 'totals.rating')
             ->selectRaw(collect($totals)->map(fn ($total) => "COALESCE(totals.$total, 0) AS $total")->implode(', '))
             ->withCasts([...array_fill_keys($totals, 'integer'), 'rating' => 'float']);

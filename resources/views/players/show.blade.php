@@ -43,13 +43,16 @@
 
         @if ($stats->isNotEmpty())
             <h2 class="display mt-10 mb-4 text-3xl text-heading">Match by match</h2>
+            @if ($stats->contains(fn ($stat) => $stat->game->category->tournament_id && $stat->game->category_id !== $stat->team->category_id))
+                <p class="-mt-2 mb-4 text-sm text-gray-600">The matches of the events the team has entered only count in those events.</p>
+            @endif
             <ul class="card divide-y divide-gray-100">
                 @foreach ($stats as $stat)
                     <li>
                         <a href="{{ route('games.show', $stat->game) }}" class="flex items-center gap-4 px-5 py-3 hover:bg-tint">
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold">{{ $stat->game->team1->name }} <span class="whitespace-nowrap"><x-game-score :game="$stat->game" /></span> {{ $stat->game->team2->name }}</span>
-                                <span class="block text-sm text-gray-600">{{ $stat->game->game_date->format('j M Y') }}, with {{ $stat->team->name }}</span>
+                                <span class="block text-sm text-gray-600">{{ $stat->game->game_date->format('j M Y') }}, with {{ $stat->team->name }}{{ $stat->game->category->tournament_id ? ', ' . $stat->game->category->name : '' }}</span>
                                 @if ($log = $events->get($stat->game_id))
                                     <span class="mt-1 block text-sm text-gray-600">{{ $log->map(fn ($event) => $event->label() . ' ' . $stat->game->minuteOf($event) . "' (" . $event->happened_at->format('H:i') . ')')->implode(', ') }}</span>
                                 @endif

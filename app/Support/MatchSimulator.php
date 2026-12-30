@@ -84,7 +84,7 @@ class MatchSimulator
                 DB::table($table)->whereIn('game_id', $games)->delete();
             }
             Game::whereKey($games)->update(['played_at' => null, 'started_at' => null, 'breaks' => null]);
-            $this->recalculate($tournament->teams()->pluck('teams.id'));
+            $this->recalculate($tournament->teams()->pluck('id'));
         });
     }
 

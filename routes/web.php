@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChampionshipTeamController;
 use App\Http\Controllers\ContactUsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GameClockController;
@@ -9,7 +10,6 @@ use App\Http\Controllers\GameEventController;
 use App\Http\Controllers\GameResultController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
-use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
@@ -45,11 +45,12 @@ Route::middleware('auth')->group(function () {
     Route::post('events/{tournament}/championships', [TournamentController::class, 'storeChampionship'])->name('events.championships.store');
     Route::post('events/{tournament}/simulate', [TournamentController::class, 'simulate'])->name('events.simulate');
     Route::delete('events/{tournament}/results', [TournamentController::class, 'reset'])->name('events.reset');
+    Route::post('championships/{category}/teams', [ChampionshipTeamController::class, 'store'])->name('championships.teams.store');
+    Route::delete('championships/{category}/teams/{team}', [ChampionshipTeamController::class, 'destroy'])->withoutScopedBindings()->name('championships.teams.destroy');
+    Route::post('teams/{team}/championships', [ChampionshipTeamController::class, 'enterTeam'])->name('teams.championships.store');
     Route::resource('categories', CategoryController::class);
     Route::resource('players', PlayerController::class);
     Route::get('players/{player}/image', [ImageController::class, 'player'])->name('players.image');
-    Route::get('news', [NewsController::class, 'index'])->name('news.index');
-    Route::get('news/{news}', [NewsController::class, 'show'])->name('news.show');
 });
 
 // Consulta pública de equipos y clasificación

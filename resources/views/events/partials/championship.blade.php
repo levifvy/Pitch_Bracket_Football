@@ -1,7 +1,7 @@
-{{-- Needs $championship and, when there are several in the same form, $prefix, such as "championships.0." --}}
+{{-- Needs $championship, $teamOptions in the page (events.partials.team-options) and, when there are several in the same form, $prefix, such as "championships.0." --}}
 @php
 $prefix ??= '';
-$field = fn ($name) => $prefix === '' ? $name : preg_replace('/^(\w+)\.(\d+)\.$/', '$1[$2]', $prefix) . "[$name]";
+$field = fn ($name) => $prefix === '' ? $name : preg_replace('/^(\w+)\.(\w+)\.$/', '$1[$2]', $prefix) . "[$name]";
 $fields = [
     ['players_per_team', 'Players per team', collect(App\Http\Controllers\TournamentController::SIZES)->mapWithKeys(fn ($size) => [$size => "$size players"])],
     ['legs', 'Format', [1 => 'One match against each team', 2 => 'Home and away']],
@@ -26,13 +26,16 @@ $id = fn ($name) => str_replace('.', '-', $prefix . $name);
             @error($prefix . $name)<p class="mt-1.5 text-sm text-danger">{{ $message }}</p>@enderror
         </div>
     @endforeach
-    <div>
-        <label for="{{ $id('teams') }}" class="label">Teams</label>
-        <textarea id="{{ $id('teams') }}" name="{{ $field('teams') }}" rows="10" class="input" required aria-invalid="{{ $errors->has($prefix . 'teams') ? 'true' : 'false' }}">{{ old($prefix . 'teams', $championship['teams']) }}</textarea>
-        @error($prefix . 'teams')
-            <p class="mt-1.5 text-sm text-danger">{{ $message }}</p>
-        @else
-            <p class="mt-1.5 text-sm text-gray-500">One per line, from {{ App\Support\TournamentBuilder::MIN_TEAMS }} to {{ App\Support\TournamentBuilder::MAX_TEAMS }}. Their players are made up.</p>
-        @enderror
+    <div class="space-y-5" x-data="teamPicker({ selected: @js(array_map(intval(...), (array) old($prefix . 'team_ids', []))), names: @js(old($prefix . 'teams', $championship['teams']) ?? ''), replace: @js(! session()->hasOldInput()) })">
+        @include('events.partials.team-picker', ['id' => $id('team_ids'), 'name' => $field('team_ids'), 'label' => 'Teams you already have'])
+        <div>
+            <label for="{{ $id('teams') }}" class="label">New teams</label>
+            <textarea id="{{ $id('teams') }}" name="{{ $field('teams') }}" rows="7" class="input" x-model="names" aria-invalid="{{ $errors->has($prefix . 'teams') ? 'true' : 'false' }}">{{ old($prefix . 'teams', $championship['teams']) }}</textarea>
+            @foreach ([$prefix . 'teams', $prefix . 'team_ids', $prefix . 'team_ids.*'] as $key)
+                @error($key)<p class="mt-1.5 text-sm text-danger">{{ $message }}</p>@enderror
+            @endforeach
+            <p class="mt-1.5 text-sm text-gray-500">One per line. Their players are made up.</p>
+            <p class="mt-1.5 text-sm font-medium" :class="total < {{ App\Support\TournamentBuilder::MIN_TEAMS }} || total > {{ App\Support\TournamentBuilder::MAX_TEAMS }} ? 'text-danger' : 'text-success'"><span x-text="total"></span> teams in total, from {{ App\Support\TournamentBuilder::MIN_TEAMS }} to {{ App\Support\TournamentBuilder::MAX_TEAMS }}</p>
+        </div>
     </div>
 </div>

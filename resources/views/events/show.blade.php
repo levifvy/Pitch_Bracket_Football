@@ -10,7 +10,8 @@ $sum = fn ($column) => $standings->sum($column);
 @endphp
 
 @section('content')
-    <x-page-header :title="$tournament->name" :description="$tournament->categories->count() . ' ' . Str::plural('championship', $tournament->categories->count()) . ', ' . $standings->count() . ' teams. ' . $played . ' of ' . $all->count() . ' matches played.'" :back="route('events.index')" back-label="Events">
+    @if ($teamOptions)@include('events.partials.team-options')@endif
+    <x-page-header :title="$tournament->name" :description="$tournament->categories->count() . ' ' . Str::plural('championship', $tournament->categories->count()) . ', ' . $standings->unique('id')->count() . ' teams. ' . $played . ' of ' . $all->count() . ' matches played.'" :back="route('events.index')" back-label="Events">
         @can('manage', $tournament)
             <a href="{{ route('events.championships.create', $tournament) }}" class="btn btn-secondary">Add championship</a>
             <a href="{{ route('events.edit', $tournament) }}" class="btn btn-secondary">Edit</a>
@@ -61,7 +62,7 @@ $sum = fn ($column) => $standings->sum($column);
                             <li>
                                 <a href="{{ route('players.show', $player) }}" class="flex items-center gap-4 px-5 py-3 hover:bg-tint">
                                     <x-avatar :player="$player" />
-                                    <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $player->full_name }}</span><span class="block text-sm text-gray-600">{{ $player->team->name }}, {{ $names[$player->team->category_id] }}</span></span>
+                                    <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $player->full_name }}</span><span class="block text-sm text-gray-600">{{ $player->team->name }}, {{ $standings->where('id', $player->team_id)->map(fn ($team) => $names[$team->category_id])->join(', ') }}</span></span>
                                     <span class="display text-2xl whitespace-nowrap text-heading tabular-nums">{{ $player->$column }}<span class="ml-1 font-sans text-xs font-normal text-gray-600">{{ $unit ? Str::plural($unit, $player->$column) : 'merit' }}</span></span>
                                 </a>
                             </li>
@@ -81,7 +82,7 @@ $sum = fn ($column) => $standings->sum($column);
         <section class="mt-12" aria-labelledby="championship-{{ $category->id }}">
             <div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
-                    <h2 id="championship-{{ $category->id }}" class="display text-3xl text-heading">{{ $names[$category->id] }}</h2>
+                    <h2 id="championship-{{ $category->id }}" class="scroll-mt-24 display text-3xl text-heading">{{ $names[$category->id] }}</h2>
                     <p class="text-sm text-gray-600">{{ $category->players_per_team }} players per team, {{ $teams->count() }} teams.@if ($over && $teams->isNotEmpty()) <strong class="font-semibold text-heading">Champion: {{ $teams->first()->name }}</strong>@endif</p>
                 </div>
                 <a href="{{ route('results.players', ['category' => $category->id]) }}" class="link text-sm">Player ranking</a>
@@ -89,6 +90,9 @@ $sum = fn ($column) => $standings->sum($column);
             @if ($teams->isNotEmpty())
                 @include('events.partials.table', ['teams' => $teams, 'overall' => false, 'caption' => 'Ranking of ' . $names[$category->id]])
             @endif
+            @can('manage', $category)
+                @include('events.partials.manage-teams')
+            @endcan
             @if ($matches->isNotEmpty())
                 <details class="card mt-4">
                     <summary class="cursor-pointer px-5 py-4 font-semibold">Matches of {{ $names[$category->id] }}</summary>
