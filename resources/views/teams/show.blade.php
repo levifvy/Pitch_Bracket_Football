@@ -26,6 +26,37 @@
 
     <div class="mt-6">@include('results.partials.record')</div>
 
+    @if ($team->championships->isNotEmpty() || $available->isNotEmpty())
+        <h2 class="display mt-10 mb-4 text-3xl text-heading">Championships</h2>
+        <div class="card divide-y divide-gray-100">
+            @foreach ($team->championships as $championship)
+                <div class="flex items-center gap-4 px-5 py-3">
+                    <a href="{{ route('events.show', $championship->tournament) }}#championship-{{ $championship->id }}" class="min-w-0 flex-1 hover:text-accent">
+                        <span class="block font-semibold">{{ $championship->shortName() }}</span>
+                        <span class="block text-sm text-gray-600">{{ $championship->tournament->name }}</span>
+                    </a>
+                    @if (Gate::allows('manage', $team) || Gate::allows('manage', $championship))
+                        <x-delete-button :action="route('championships.teams.destroy', [$championship, $team])" :message="App\Support\TournamentBuilder::removalWarning($championship, $team, $team->category_id === $championship->id && $team->championships->count() === 1)" label="Withdraw" />
+                    @endif
+                </div>
+            @endforeach
+            @if ($available->isNotEmpty())
+                <form method="POST" action="{{ route('teams.championships.store', $team) }}" class="flex flex-wrap items-end gap-3 p-5">
+                    @csrf
+                    <div class="min-w-0 flex-1">
+                        <x-field name="championship_id" label="Add it to a championship" type="select" required>
+                            <option value="" disabled selected>Choose a championship</option>
+                            @foreach ($available as $championship)
+                                <option value="{{ $championship->id }}">{{ $championship->name }}</option>
+                            @endforeach
+                        </x-field>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     <div class="mt-10 mb-4 flex items-end justify-between gap-4">
         <h2 class="display text-3xl text-heading">Latest games</h2>
         <a href="{{ route('results.list', ['team' => $team->id]) }}" class="link text-sm">All its results</a>

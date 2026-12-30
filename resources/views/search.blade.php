@@ -22,8 +22,7 @@
                             @php([$url, $name, $detail] = match ($group) {
                                 'teams' => [route('teams.show', $item), $item->name, $item->category->name],
                                 'players' => [route('players.show', $item), $item->full_name, $item->team->name . ', ' . $item->team->category->name],
-                                'categories' => [route('results.categories', ['category' => $item->id]), $item->name, $item->teams_count . ' ' . Str::plural('team', $item->teams_count)],
-                                'news' => [route('news.show', $item), $item->title, $item->source],
+                                'categories' => [route('results.categories', ['category' => $item->id]), $item->name, ($count = $item->tournament_id ? $item->entrants_count : $item->teams_count) . ' ' . Str::plural('team', $count)],
                             })
                             <li><a href="{{ $url }}" class="block px-5 py-3 hover:bg-tint"><span class="block font-semibold">{{ $name }}</span><span class="block text-sm text-gray-600">{{ $detail }}</span></a></li>
                         @endforeach
@@ -38,7 +37,7 @@
 
     @guest
         @if ($q !== '')
-            <p class="mt-10 text-gray-600"><a href="{{ route('login') }}" class="link">Log in</a> to search players, games and news too.</p>
+            <p class="mt-10 text-gray-600"><a href="{{ route('login') }}" class="link">Log in</a> to search players and games too.</p>
         @endif
     @endguest
 @endsection

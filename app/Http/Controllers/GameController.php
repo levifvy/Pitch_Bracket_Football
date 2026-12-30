@@ -117,14 +117,14 @@ class GameController extends Controller
     private function options(Request $request): array
     {
         $categories = Category::openTo($request->user())->orderBy('name')->get();
-        $teams = Team::whereIn('category_id', $categories->modelKeys())->orderBy('name')->get();
+        $teams = Team::with('championships')->inCategories($categories->modelKeys())->orderBy('name')->get();
 
         return compact('categories', 'teams');
     }
 
     private function validated(Request $request, ?Game $game = null): array
     {
-        $team = Rule::exists('teams', 'id')->where('category_id', $request->integer('category_id'));
+        $team = Rule::in(Team::inCategories([$request->integer('category_id')])->pluck('id'));
         $data = $request->validate([
             'category_id' => ['required', Rule::in(Category::openTo($request->user())->pluck('id'))],
             'team1_id' => ['required', 'integer', $team],
@@ -133,8 +133,8 @@ class GameController extends Controller
             'venue' => 'nullable|string|max:255',
         ], [
             'category_id.in' => 'Choose a category that you organise or that has no organiser.',
-            'team1_id.exists' => 'The local team must belong to the category.',
-            'team2_id.exists' => 'The visiting team must belong to the category.',
+            'team1_id.in' => 'The local team must belong to the category.',
+            'team2_id.in' => 'The visiting team must belong to the category.',
             'team2_id.different' => 'A team can\'t play against itself.',
         ]);
 

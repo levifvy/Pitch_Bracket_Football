@@ -9,7 +9,7 @@
     <x-field name="team_id" label="Team" type="select" required x-model="team" hint="Only teams in the chosen category are listed.">
         <option value="" disabled>Choose a team</option>
         @foreach ($teams as $team)
-            <option value="{{ $team->id }}" @selected(old('team_id', $result?->team_id) == $team->id) :hidden="category !== '{{ $team->category_id }}'" :disabled="category !== '{{ $team->category_id }}'">{{ $team->name }}</option>
+            <option value="{{ $team->id }}" @selected(old('team_id', $result?->team_id) == $team->id) :hidden="!@js($team->categoryIds()).includes(category)" :disabled="!@js($team->categoryIds()).includes(category)">{{ $team->name }}</option>
         @endforeach
     </x-field>
 </div>

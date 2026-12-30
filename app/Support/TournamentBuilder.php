@@ -26,6 +26,9 @@ class TournamentBuilder
 
     private const KICK_OFFS = ['12:00', '16:15', '18:30', '20:45', '10:00'];
 
+    /** The same that GameController asks for */
+    private const MINUTES_BETWEEN_GAMES = 120;
+
     private const PREFIXES = [
         'Básica' => ['Peña', 'Rayo', 'Racing', 'Juventud', 'Escuela'],
         'Regular' => ['UD', 'CD', 'Unión', 'Cultural', 'Sporting'],
@@ -80,7 +83,9 @@ class TournamentBuilder
     }
 
     /**
-     * @param  array{name: string, players_per_team: int, legs: int, teams: array<int, string>}  $settings
+     * The settings have the names of the new teams, and the ids of those that exist already.
+     *
+     * @param  array{name: string, players_per_team: int, legs: int, teams: array<int, string>, team_ids: array<int, int>}  $settings
      */
     public function addChampionship(Tournament $tournament, array $settings, ?Carbon $start): Category
     {
@@ -89,6 +94,7 @@ class TournamentBuilder
             'tournament_id' => $tournament->id,
             'user_id' => $tournament->user_id,
             'players_per_team' => $settings['players_per_team'],
+            'legs' => $settings['legs'],
         ])->save();
 
         $teams = collect($settings['teams'])->map(function ($name) use ($category, $tournament) {
@@ -98,9 +104,105 @@ class TournamentBuilder
             return $team;
         });
         $this->addPlayers($teams, $settings['players_per_team']);
-        $this->addGames($category, $teams, $settings['legs'], $start);
+        $teams = $teams->concat(Team::findMany($settings['team_ids']));
+        $category->entrants()->attach($teams->pluck('id'));
+        $this->addGames($category, $teams, $start);
 
         return $category;
+    }
+
+    /**
+     * Enters teams that exist already. If nobody has touched the calendar it's made again. Otherwise it
+     * stays as it is, and the new teams get their matches after the last round.
+     *
+     * @param  Collection<int, Team>  $new
+     */
+    public function addTeams(Category $category, Collection $new): void
+    {
+        $old = $category->entrants()->get();
+        $category->entrants()->attach($new->pluck('id'));
+        $teams = $old->concat($new);
+        if ($this->isUntouched($category)) {
+            $this->remakeCalendar($category, $teams);
+
+            return;
+        }
+
+        $pairs = [];
+        $rivals = $old->pluck('id')->all();
+        foreach ($new as $team) {
+            foreach ($rivals as $i => $rival) {
+                $pair = $i % 2 ? [$rival, $team->id] : [$team->id, $rival];
+                $pairs[] = $pair;
+                if ($category->legs === 2) {
+                    $pairs[] = array_reverse($pair);
+                }
+            }
+            $rivals[] = $team->id;
+        }
+        $rounds = self::spread($pairs);
+        $last = Carbon::parse($category->games()->max('game_date'))->startOfDay();
+        // If the calendar is over, one a day until yesterday: matches with a future date can't be simulated
+        $date = $last->isBefore(today())
+            ? fn ($i) => today()->subDays(count($rounds) - $i)
+            : fn ($i) => $last->copy()->addWeeks($i + 1);
+        $this->insertGames($category, $teams, $rounds, $date, (int) $category->games()->max('round') + 1);
+    }
+
+    /** Takes out a team that hasn't played yet. If it was created for this championship, it's deleted */
+    public function removeTeam(Category $category, Team $team): void
+    {
+        $untouched = $this->isUntouched($category);
+        $team->games()->where('category_id', $category->id)->get()->each->delete();
+        $category->entrants()->detach($team);
+        if ($team->category_id === $category->id) {
+            $other = $team->championships()->first();
+            $other ? $team->fill(['category_id' => $other->id])->recalculate() : $team->delete();
+        }
+        if ($untouched) {
+            $this->remakeCalendar($category, $category->entrants()->get());
+        }
+    }
+
+    /** @param  bool  $deleted  Whether removeTeam() will delete the team */
+    public static function removalWarning(Category $category, Team $team, bool $deleted): string
+    {
+        return "$team->name will leave $category->name, and its matches there will be deleted."
+            . ($deleted ? ' It was created for this championship, so the team and its players will be deleted too.' : '');
+    }
+
+    /** Whether the calendar is still as it was made: nothing played, started, changed or added by hand */
+    private function isUntouched(Category $category): bool
+    {
+        return $category->games()->where(fn ($query) => $query->whereNotNull('played_at')->orWhereNotNull('started_at')
+            ->orWhereNull('round')->orWhereColumn('updated_at', '>', 'created_at')->orWhereHas('events'))->doesntExist();
+    }
+
+    private function remakeCalendar(Category $category, Collection $teams): void
+    {
+        [$first, $last] = [$category->games()->min('game_date'), $category->games()->max('game_date')];
+        $over = ! $last || Carbon::parse($last)->isBefore(today());
+        $category->games()->delete();
+        $this->addGames($category, $teams, $over ? null : Carbon::parse($first)->startOfDay());
+    }
+
+    /** Puts the matches in as few rounds as it can, without anybody playing twice in the same one */
+    private static function spread(array $pairs): array
+    {
+        $rounds = [];
+        while ($pairs) {
+            $busy = $round = [];
+            foreach ($pairs as $i => $pair) {
+                if (! array_intersect($pair, $busy)) {
+                    array_push($busy, ...$pair);
+                    $round[] = $pair;
+                    unset($pairs[$i]);
+                }
+            }
+            $rounds[] = $round;
+        }
+
+        return $rounds;
     }
 
     private function addPlayers(Collection $teams, int $size): void
@@ -136,23 +238,42 @@ class TournamentBuilder
     }
 
     /** Everybody plays everybody, one round a week. Without a start, the last round was yesterday */
-    private function addGames(Category $category, Collection $teams, int $legs, ?Carbon $start): void
+    private function addGames(Category $category, Collection $teams, ?Carbon $start): void
     {
-        $rounds = self::rounds($teams->pluck('id')->shuffle()->all(), $legs);
-        $start = $start?->copy() ?? today()->subDay()->subWeeks(count($rounds) - 1);
-        $rows = [];
+        $rounds = self::rounds($teams->pluck('id')->shuffle()->all(), $category->legs);
+        $start ??= today()->subDay()->subWeeks(count($rounds) - 1);
+        $this->insertGames($category, $teams, $rounds, fn ($i) => $start->copy()->addWeeks($i));
+    }
 
+    /** @param  callable(int): Carbon  $date  The day of each round, counting from 0 */
+    private function insertGames(Category $category, Collection $teams, array $rounds, callable $date, int $first = 1): void
+    {
+        // The teams may be playing other championships on the same days
+        $ids = $teams->pluck('id');
+        $busy = [];
+        $others = Game::whereBetween('game_date', [$date(0)->startOfDay(), $date(count($rounds) - 1)->endOfDay()])
+            ->where(fn ($query) => $query->whereIn('team1_id', $ids)->orWhereIn('team2_id', $ids))->get();
+        foreach ($others as $game) {
+            $busy[$game->team1_id][] = $game->game_date;
+            $busy[$game->team2_id][] = $game->game_date;
+        }
+
+        $now = now();
+        $rows = [];
         foreach ($rounds as $i => $pairs) {
             foreach ($pairs as $n => [$home, $away]) {
+                $taken = [...$busy[$home] ?? [], ...$busy[$away] ?? []];
+                $times = array_map(fn ($k) => $date($i)->setTimeFromTimeString(self::KICK_OFFS[($n + $k) % count(self::KICK_OFFS)]), array_keys(self::KICK_OFFS));
+                $free = array_find($times, fn ($time) => ! array_any($taken, fn ($other) => abs($time->diffInMinutes($other)) < self::MINUTES_BETWEEN_GAMES));
                 $rows[] = [
                     'category_id' => $category->id,
                     'team1_id' => $home,
                     'team2_id' => $away,
-                    'round' => $i + 1,
-                    'game_date' => $start->copy()->addWeeks($i)->setTimeFromTimeString(self::KICK_OFFS[$n % count(self::KICK_OFFS)]),
+                    'round' => $first + $i,
+                    'game_date' => $free ?? $times[0],
                     'venue' => 'Campo ' . $teams->firstWhere('id', $home)->name,
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ];
             }
         }

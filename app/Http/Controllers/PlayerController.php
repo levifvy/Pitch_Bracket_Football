@@ -40,7 +40,7 @@ class PlayerController extends Controller
     public function show(Player $player)
     {
         $player = Player::withMerit()->with('team.category')->findOrFail($player->id);
-        $stats = $player->stats()->with(['game.team1', 'game.team2', 'game.results', 'team'])->latest('game_id')->get();
+        $stats = $player->stats()->with(['game.team1', 'game.team2', 'game.results', 'game.category', 'team'])->latest('game_id')->get();
 
         $events = $player->events()->orderBy('happened_at')->get()->groupBy('game_id');
 

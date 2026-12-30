@@ -49,8 +49,11 @@ class PlayerStat extends Model
             + ($this->rating === null ? 0 : $this->rating - self::AVERAGE_RATING);
     }
 
-    /** One row for each player who has taken part in a match, with their totals and their merit */
-    public static function totals(): Builder
+    /**
+     * One row for each player who has taken part in a match, with their totals and their merit. Only in
+     * these championships or, without them, in all that counts for their team (see Result::scopeCounted).
+     */
+    public static function totals(?array $championships = null): Builder
     {
         $points = collect(self::STATS)->map(fn ($stat) => "player_stats.$stat * (" . Result::POINTS[$stat] . ')')->implode(' + ');
         $outcome = 'CASE results.match_results WHEN 1 THEN ' . self::WIN . ' WHEN 0 THEN ' . self::DRAW . ' ELSE 0 END';
@@ -58,6 +61,10 @@ class PlayerStat extends Model
 
         return DB::table('player_stats')
             ->leftJoin('results', fn ($join) => $join->on('results.game_id', 'player_stats.game_id')->on('results.team_id', 'player_stats.team_id'))
+            ->join('games', 'games.id', 'player_stats.game_id')
+            ->when($championships !== null, fn ($query) => $query->whereIn('games.category_id', $championships), fn ($query) => $query
+                ->join('teams', 'teams.id', 'player_stats.team_id')
+                ->where(fn ($query) => $query->whereIn('games.category_id', Category::outsideEvents()->select('id')->toBase())->orWhereColumn('games.category_id', 'teams.category_id')))
             ->groupBy('player_stats.player_id')
             ->select('player_stats.player_id')
             ->selectRaw('COUNT(*) AS played, SUM(CASE WHEN results.match_results = 1 THEN 1 ELSE 0 END) AS wins')

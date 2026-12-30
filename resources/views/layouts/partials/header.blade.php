@@ -5,7 +5,6 @@ $links = [
     ['Players', 'players.index', 'players.*'],
     ['Games', 'games.index', 'games.*'],
     ['Events', 'events.index', 'events.*'],
-    ['News', 'news.index', 'news.*'],
 ];
 $more = [
     ['Rules', 'rules', 'rules'],

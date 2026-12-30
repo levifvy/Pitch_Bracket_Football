@@ -30,11 +30,11 @@ La interfaz está en inglés.
 - **Partidos:** se programan por categoría, con fecha y campo, y se ven en mosaico o en lista. Se filtran por categoría y estado.
 - **Marcador:** cada partido tiene marcador, cronómetro y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador.
-- **Eventos:** campeonatos con equipos y jugadores ficticios, partidos simulados y clasificación general y por categoría.
+- **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
 - **Imágenes:** foto de cada jugador y escudo de cada equipo.
-- **Buscador general:** encuentra equipos, categorías, jugadores, partidos y noticias.
+- **Buscador general:** encuentra equipos, categorías, jugadores y partidos.
 - **Tema claro u oscuro:** sigue al del sistema hasta que se elige uno.
 - **Diseño adaptable** a móvil, tableta y escritorio.
 
@@ -112,9 +112,10 @@ En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
 | Quién | Qué puede hacer |
 | --- | --- |
 | Visitante | Consultar equipos y clasificaciones, y buscar equipos y categorías |
-| Usuario registrado | Además, ver jugadores, partidos, categorías y noticias, crear categorías y equipos, y crear partidos y guardar sus resultados en las categorías sin creador |
+| Usuario registrado | Además, ver jugadores, partidos y categorías, crear categorías y equipos, y crear partidos y guardar sus resultados en las categorías sin creador |
 | Creador de una categoría | Organizar sus partidos y guardar sus resultados |
-| Creador de un equipo | Editarlo y gestionar sus jugadores |
+| Creador de un evento | Añadir equipos a sus campeonatos, simularlos y guardar sus resultados |
+| Creador de un equipo | Editarlo, gestionar sus jugadores y retirarlo de los campeonatos en los que aún no ha jugado |
 | Administrador | Gestionarlo todo, también lo que no tiene creador |
 
 Para nombrar administrador a un usuario registrado:
@@ -169,13 +170,20 @@ La valoración la pone quien guarda el resultado, y permite que también destaqu
 
 ## Eventos y simulación
 
-**Events → New event** crea un evento con sus campeonatos. Propone tres, Básica, Regular y Profesional, y se pueden añadir más hasta un total de seis. En cada uno se elige:
+**Events → New event** crea un evento con sus campeonatos. Propone tres, Básica, Regular y Profesional, y se pueden quitar o añadir más hasta un total de seis. En cada uno se elige:
 
 - El número de jugadores por equipo: 5, 6, 7, 8 u 11. Cada equipo tiene además suplentes.
-- Los equipos, de 6 a 10. Se proponen nombres inspirados en lugares de España, y se pueden cambiar.
+- Los equipos, de 6 a 10. Pueden ser equipos que ya existen, equipos nuevos o una mezcla. Para los nuevos se proponen nombres inspirados en lugares de España, y se pueden cambiar.
 - Si los equipos se enfrentan una vez o a ida y vuelta.
 
-Los jugadores, sus posiciones y el calendario se generan solos. La simulación juega la siguiente jornada o todas, y anota cada gol, falta y tarjeta en el registro del partido. Influyen la fuerza de cada equipo, el campo propio, la posición de los jugadores y el formato: con menos jugadores, los partidos son más cortos y tienen más goles. Solo se simulan partidos cuya fecha ya ha pasado.
+Un equipo puede jugar varios campeonatos de varios eventos sin dejar su categoría. Después de crear el evento, se añaden o se retiran equipos desde **Manage teams**, en la página del evento, o desde la página del equipo:
+
+- Si no se ha jugado ni cambiado ningún partido, el calendario se rehace con los equipos que hay.
+- Si no, se conserva, y los equipos nuevos juegan sus partidos después de la última jornada.
+- Un equipo que ya ha jugado no se puede retirar sin borrar antes sus resultados.
+- El calendario evita que un equipo tenga dos partidos a la vez en campeonatos distintos.
+
+Los jugadores de los equipos nuevos, sus posiciones y el calendario se generan solos. La simulación juega la siguiente jornada o todas, y anota cada gol, falta y tarjeta en el registro del partido. Influyen la fuerza de cada equipo, el campo propio, la posición de los jugadores y el formato: con menos jugadores, los partidos son más cortos y tienen más goles. Solo se simulan partidos cuya fecha ya ha pasado.
 
 Las clasificaciones de un evento usan los puntos habituales: 3 por victoria y 1 por empate. Los desempates se resuelven por diferencia de goles, goles a favor y menos tarjetas. Si los equipos no han jugado el mismo número de partidos, la general se ordena por puntos por partido.
 
@@ -187,7 +195,7 @@ Se aceptan JPG, PNG y WebP. El navegador las reduce a 800 píxeles antes de envi
 
 ## API de noticias
 
-`POST /api/news` publica una noticia. Requiere un token de Laravel Sanctum en la cabecera `Authorization: Bearer <token>`.
+`POST /api/news` guarda una noticia en la base de datos. La aplicación ya no tiene una página que las muestre. Requiere un token de Laravel Sanctum en la cabecera `Authorization: Bearer <token>`.
 
 | Campo | Obligatorio | Formato |
 | --- | :---: | --- |

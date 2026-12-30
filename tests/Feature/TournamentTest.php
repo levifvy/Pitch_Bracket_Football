@@ -131,7 +131,7 @@ class TournamentTest extends TestCase
                 $this->assertFalse($sentOff && $game->events->where('player_id', $stat->player_id)->contains(fn ($other) => $other->happened_at->gt($sentOff->happened_at)));
             }
         }
-        foreach ($event->teams as $team) {
+        foreach ($event->teams()->get() as $team) {
             $this->assertSame((int) $team->results()->sum('goals'), $team->goals);
         }
 

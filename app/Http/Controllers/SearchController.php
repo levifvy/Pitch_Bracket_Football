@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Game;
-use App\Models\News;
 use App\Models\Player;
 use App\Models\Team;
 use Illuminate\Http\Request;
@@ -21,9 +20,9 @@ class SearchController extends Controller
 
         if ($q !== '') {
             $groups['teams'] = Team::with('category')->search($q)->orderBy('name')->take($limit)->get();
-            $groups['categories'] = Category::withCount('teams')->search($q)->orderBy('name')->take($limit)->get();
+            $groups['categories'] = Category::withCount(['teams', 'entrants'])->search($q)->orderBy('name')->take($limit)->get();
 
-            // The pages of players, games and news are only for registered users
+            // The pages of players and games are only for registered users
             if ($request->user()) {
                 $groups['players'] = Player::with('team.category')->search($q)->orderBy('name')->take($limit)->get();
                 $groups['games'] = Game::with(['team1', 'team2', 'category', 'results'])
@@ -32,7 +31,6 @@ class SearchController extends Controller
                         ->orWhereHas('team2', fn ($team) => $team->search($q))
                         ->orWhere('venue', 'like', "%$q%"))
                     ->latest('game_date')->take($limit)->get();
-                $groups['news'] = News::search($q)->latest('published_at')->take($limit)->get();
             }
         }
 

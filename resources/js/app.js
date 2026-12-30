@@ -4,6 +4,65 @@ import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Chooses among the teams listed once in the page. In the forms of the championships there is also a
+// box with the names of new teams, some of them suggested
+Alpine.data('teamPicker', ({ selected = [], names = '', replace = false, exclude = [], max = Infinity }) => {
+    const options = JSON.parse(document.getElementById('team-options').textContent);
+    const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+    const suggested = replace ? lines(names) : [];
+
+    return {
+        names,
+        query: '',
+        open: false,
+        chosen: options.filter((team) => selected.includes(team.id)),
+        get matches() {
+            if (this.chosen.length >= max) return [];
+            const words = plain(this.query).split(/\s+/).filter(Boolean);
+            const taken = [...exclude, ...this.chosen.map((team) => team.id)];
+
+            return options.filter((team) => !taken.includes(team.id) && words.every((word) => plain(`${team.name} ${team.detail}`).includes(word))).slice(0, 30);
+        },
+        get total() {
+            return this.chosen.length + lines(this.names).length;
+        },
+        add(team) {
+            this.chosen.push(team);
+            this.query = '';
+            // Each team that is chosen takes the place of one that was only a suggestion
+            const list = lines(this.names);
+            const last = list.findLastIndex((line) => suggested.includes(line));
+            if (last >= 0) {
+                list.splice(last, 1);
+                this.names = list.join('\n');
+            }
+        },
+        remove(team) {
+            this.chosen = this.chosen.filter((other) => other.id !== team.id);
+        },
+    };
+});
+
+// The championships of a new event can be added and removed before it's created
+Alpine.data('championshipList', (count) => {
+    let next = count;
+
+    return {
+        count,
+        add() {
+            this.$refs.list.insertAdjacentHTML('beforeend', this.$refs.blank.innerHTML.replaceAll('NEW', next++));
+            this.count++;
+            this.$nextTick(() => this.$refs.list.lastElementChild.querySelector('input').focus());
+        },
+        remove(button) {
+            button.closest('fieldset').remove();
+            this.count--;
+        },
+    };
+});
+
 Alpine.start();
 
 // Forms with data-confirm ask for confirmation in the shared dialog before being sent

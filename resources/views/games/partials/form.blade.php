@@ -6,7 +6,7 @@
             <option value="{{ $category->id }}" @selected(old('category_id', $game?->category_id) == $category->id)>{{ $category->name }}</option>
         @endforeach
     </x-field>
-    <p x-cloak x-show="category && (@js($teams->countBy('category_id')->all())[category] ?? 0) < 2" class="text-sm text-gray-600">
+    <p x-cloak x-show="category && (@js($teams->flatMap->categoryIds()->countBy()->all())[category] ?? 0) < 2" class="text-sm text-gray-600">
         This category needs at least two teams. <a href="{{ route('teams.create') }}" class="link">Create a team</a>
     </p>
     <div class="grid gap-5 sm:grid-cols-2">
@@ -14,7 +14,7 @@
             <x-field :name="$side . '_id'" :label="$label" type="select" required x-model="{{ $side }}">
                 <option value="" disabled>Choose a team</option>
                 @foreach ($teams as $team)
-                    <option value="{{ $team->id }}" @selected(old($side . '_id', $game?->{$side . '_id'}) == $team->id) :hidden="category !== '{{ $team->category_id }}'" :disabled="category !== '{{ $team->category_id }}' || {{ $rival }} === '{{ $team->id }}'">{{ $team->name }}</option>
+                    <option value="{{ $team->id }}" @selected(old($side . '_id', $game?->{$side . '_id'}) == $team->id) :hidden="!@js($team->categoryIds()).includes(category)" :disabled="!@js($team->categoryIds()).includes(category) || {{ $rival }} === '{{ $team->id }}'">{{ $team->name }}</option>
                 @endforeach
             </x-field>
         @endforeach

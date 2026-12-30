@@ -26,11 +26,11 @@ class ResultController extends Controller
     {
         $filters = $request->validate(['category' => 'nullable|integer']);
         $categories = Category::orderBy('name')->get();
-        $tables = Category::with(['teams' => fn ($query) => $query->withRecord()->ranked()])
-            ->has('teams')
+        $tables = Category::where(fn ($query) => $query->has('teams')->orHas('entrants'))
             ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereKey($id), fn ($query) => $query->outsideEvents())
             ->orderBy('name')
             ->get();
+        $tables->each(fn ($category) => $category->setRelation('teams', $category->table()));
 
         return view('results.categories', compact('categories', 'tables'));
     }
@@ -54,9 +54,10 @@ class ResultController extends Controller
     public function players(Request $request)
     {
         $filters = $request->validate(['category' => 'nullable|integer', 'position' => ['nullable', Rule::in(Player::POSITIONS)]]);
+        $category = isset($filters['category']) ? Category::find($filters['category']) : null;
         $players = Player::with('team.category')
-            ->withMerit()->ranked()
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereRelation('team', 'category_id', $id), fn ($query) => $query->outsideEvents())
+            ->withMerit($category?->tournament_id ? [$category->id] : null)->ranked()
+            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereIn('players.team_id', Team::inCategories([$id])->select('id')), fn ($query) => $query->outsideEvents())
             ->when($filters['position'] ?? null, fn ($query, $position) => $query->where('position', $position))
             ->paginate(25)
             ->withQueryString();
@@ -133,7 +134,7 @@ class ResultController extends Controller
     private function options(Request $request): array
     {
         $categories = Category::managedBy($request->user())->orderBy('name')->get();
-        $teams = Team::whereIn('category_id', $categories->modelKeys())->orderBy('name')->get();
+        $teams = Team::with('championships')->inCategories($categories->modelKeys())->orderBy('name')->get();
 
         return compact('categories', 'teams');
     }
@@ -145,7 +146,7 @@ class ResultController extends Controller
         return $request->validate([
             'category_id' => ['required', Rule::in(Category::managedBy($request->user())->pluck('id'))],
             // The team must belong to the selected category
-            'team_id' => ['required', 'integer', Rule::exists('teams', 'id')->where('category_id', $request->integer('category_id'))],
+            'team_id' => ['required', 'integer', Rule::in(Team::inCategories([$request->integer('category_id')])->pluck('id'))],
             'goals' => $number,
             // Without it nobody knows who won. The carried over totals add up several matches, so they never have it
             'goals_against' => $result?->carried_over ? 'exclude' : $number,

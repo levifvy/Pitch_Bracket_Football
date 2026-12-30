@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\OutsideEvents;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -49,6 +50,17 @@ class Result extends Model
         });
 
         static::deleted(fn (Result $result) => Team::find($result->team_id)?->recalculate());
+    }
+
+    /**
+     * What counts for the totals of a team: everything but the championships it entered from another
+     * category. Without a home, the query must be part of one of teams.
+     */
+    public function scopeCounted(Builder $query, ?int $home = null): void
+    {
+        $query->where(fn ($query) => $query
+            ->whereIn('results.category_id', Category::outsideEvents()->select('id'))
+            ->when($home, fn ($query) => $query->orWhere('results.category_id', $home), fn ($query) => $query->orWhereColumn('results.category_id', 'teams.category_id')));
     }
 
     /** Works out who won and the score */

@@ -3,6 +3,7 @@
 @section('title', 'New championship')
 
 @section('content')
+    @include('events.partials.team-options')
     <div class="mx-auto max-w-2xl">
         <x-page-header title="New championship" :back="route('events.show', $tournament)" :back-label="$tournament->name" />
         <form action="{{ route('events.championships.store', $tournament) }}" method="POST" class="card space-y-5 p-6 sm:p-8">

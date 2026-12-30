@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Team;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +32,7 @@ class CategoryController extends Controller
 
     public function show(Category $category)
     {
-        $teams = $category->teams()->with('category')->withRecord()->ranked()->get();
+        $teams = $category->table();
 
         return view('categories.show', compact('category', 'teams'));
     }
@@ -60,6 +61,11 @@ class CategoryController extends Controller
         $othersTeams = $category->teams()->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', '!=', $user->id))->exists();
         if (! $user->is_admin && $othersTeams) {
             return back()->with('error', 'This category has teams registered by other people, so only an administrator can delete it.');
+        }
+
+        // They may have entered championships too. Those of a championship move to the others instead
+        if (! $category->tournament_id && Team::playForOthers($category->teams()->pluck('id')->all(), $user)) {
+            return back()->with('error', 'Some of its teams have games that somebody else organises, so only an administrator can delete it.');
         }
 
         DB::transaction(fn () => $category->delete());

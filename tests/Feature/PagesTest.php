@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\ContactUsMailable;
 use App\Models\Category;
 use App\Models\Game;
-use App\Models\News;
 use App\Models\Player;
 use App\Models\Result;
 use App\Models\Team;
@@ -43,20 +42,12 @@ class PagesTest extends TestCase
             'game_date' => now(),
         ]);
         $result = Result::create(['category_id' => $category->id, 'team_id' => $team1->id]);
-        $news = News::create([
-            'title' => 'Noticia',
-            'content' => 'Contenido',
-            'source' => 'Prueba',
-            'url' => 'https://example.com/noticia',
-            'published_at' => now(),
-        ]);
 
         return [
             '{category}' => $category->id,
             '{player}' => $player->id,
             '{game}' => $game->id,
             '{result}' => $result->id,
-            '{news}' => $news->id,
         ];
     }
 
@@ -68,7 +59,7 @@ class PagesTest extends TestCase
     public static function privatePages(): array
     {
         return self::pages([
-            '/dashboard', '/profile', '/news', '/news/{news}',
+            '/dashboard', '/profile',
             '/teams/create', '/teams/uno/edit',
             '/results/players', '/results/create', '/results/{result}/edit', '/results/{result}/delete',
             '/games', '/games?view=list', '/games/create', '/games/{game}', '/games/{game}/edit',
@@ -97,6 +88,13 @@ class PagesTest extends TestCase
 
         $this->get($url)->assertRedirect(route('login'));
         $this->actingAs($this->user)->get($url)->assertOk();
+    }
+
+    public function test_there_is_no_news_section(): void
+    {
+        $this->seedData();
+        $this->actingAs($this->user)->get('/')->assertOk()->assertDontSee('>News<', false);
+        $this->get('/news')->assertNotFound();
     }
 
     public function test_the_name_of_the_application_is_displayed(): void
