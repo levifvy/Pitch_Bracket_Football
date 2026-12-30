@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Player;
 use App\Models\Result;
 use App\Models\Team;
+use App\Models\Tournament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -13,57 +14,94 @@ use Illuminate\Validation\Rule;
 
 class ResultController extends Controller
 {
-    /** Overall standings */
-    public function index()
+    /** Overall standings, of the league or of one event */
+    public function index(Request $request)
     {
-        $teams = Team::with('category')->outsideEvents()->withRecord()->ranked()->paginate(50);
+        $scope = $this->scope($request);
+        $teams = $scope['event']?->standings() ?? Team::with('category')->outsideEvents()->withRecord()->ranked()->paginate(50);
 
-        return view('results.index', compact('teams'));
+        return view('results.index', [...$scope, 'teams' => $teams]);
     }
 
     /** One table for each category */
     public function categories(Request $request)
     {
-        $filters = $request->validate(['category' => 'nullable|integer']);
-        $categories = Category::orderBy('name')->get();
-        $tables = Category::where(fn ($query) => $query->has('teams')->orHas('entrants'))
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereKey($id), fn ($query) => $query->outsideEvents())
-            ->orderBy('name')
-            ->get();
-        $tables->each(fn ($category) => $category->setRelation('teams', $category->table()));
+        ['event' => $event, 'category' => $category, 'categories' => $categories] = $scope = $this->scope($request);
+        $standings = $event?->standings()->groupBy('category_id');
+        $tables = ($category ? $categories->whereIn('id', [$category->id]) : $categories)
+            ->each(fn ($category) => $category->setRelation('teams', $standings ? $standings->get($category->id, collect()) : $category->table()))
+            ->filter(fn ($category) => $category->teams->isNotEmpty());
 
-        return view('results.categories', compact('categories', 'tables'));
+        return view('results.categories', [...$scope, 'tables' => $tables]);
     }
 
     /** Results of one team, or of all of them */
     public function list(Request $request)
     {
         $filters = $request->validate(['team' => 'nullable|integer']);
+        ['event' => $event, 'categories' => $categories] = $scope = $this->scope($request);
+        $teams = ($event ? $event->teams() : Team::outsideEvents()->orWhere('id', $filters['team'] ?? 0))->orderBy('name')->get();
+        $championships = $event ? $categories->modelKeys() : null;
+        $selected = isset($filters['team']) && $teams->contains($filters['team'])
+            ? Team::with('category')->withRecord($championships)->find($filters['team']) : null;
+        if ($selected && $event) {
+            // To be shown, never saved: its totals in this event
+            $totals = Result::whereIn('category_id', $championships)->where('team_id', $selected->id)->totals()->toBase()->first();
+            foreach (Team::TOTALS as $column) {
+                $selected->$column = (int) $totals?->$column;
+            }
+        }
         $results = Result::with(['team', 'category', 'game.team1', 'game.team2'])
-            ->when($filters['team'] ?? null, fn ($query, $id) => $query->where('team_id', $id), fn ($query) => $query->outsideEvents())
+            ->when($event, fn ($query) => $query->whereIn('category_id', $championships))
+            ->when($selected, fn ($query) => $query->where('team_id', $selected->id), fn ($query) => $query->when(! $event, fn ($query) => $query->outsideEvents()))
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
-        $teams = Team::outsideEvents()->orWhere('id', $filters['team'] ?? 0)->orderBy('name')->get();
-        $selected = isset($filters['team']) ? Team::with('category')->withRecord()->find($filters['team']) : null;
 
-        return view('results.list', compact('results', 'teams', 'selected'));
+        return view('results.list', [...$scope, ...compact('results', 'teams', 'selected')]);
     }
 
     /** Ranking of the players by merit */
     public function players(Request $request)
     {
-        $filters = $request->validate(['category' => 'nullable|integer', 'position' => ['nullable', Rule::in(Player::POSITIONS)]]);
-        $category = isset($filters['category']) ? Category::find($filters['category']) : null;
+        $filters = $request->validate(['position' => ['nullable', Rule::in(Player::POSITIONS)]]);
+        ['event' => $event, 'category' => $category, 'categories' => $categories] = $scope = $this->scope($request);
+        $chosen = $category ? [$category->id] : ($event ? $categories->modelKeys() : null);
         $players = Player::with('team.category')
-            ->withMerit($category?->tournament_id ? [$category->id] : null)->ranked()
-            ->when($filters['category'] ?? null, fn ($query, $id) => $query->whereIn('players.team_id', Team::inCategories([$id])->select('id')), fn ($query) => $query->outsideEvents())
+            ->withMerit($event ? $chosen : null)->ranked()
+            ->when($chosen, fn ($query) => $query->whereIn('players.team_id', Team::inCategories($chosen)->select('id')), fn ($query) => $query->outsideEvents())
             ->when($filters['position'] ?? null, fn ($query, $position) => $query->where('position', $position))
             ->paginate(25)
             ->withQueryString();
-        $categories = Category::orderBy('name')->get();
 
-        return view('results.players', compact('players', 'categories'));
+        return view('results.players', [...$scope, 'players' => $players]);
+    }
+
+    /**
+     * Whose results are shown: those of one event or, without it, those of the league. A championship
+     * leads to its event, and a category from elsewhere is ignored.
+     *
+     * @return array{events: \Illuminate\Support\Collection, event: ?Tournament, category: ?Category, categories: \Illuminate\Support\Collection, names: \Illuminate\Support\Collection}
+     */
+    private function scope(Request $request): array
+    {
+        $filters = $request->validate(['event' => 'nullable|integer', 'category' => 'nullable|integer']);
+        $category = isset($filters['category']) ? Category::findOrFail($filters['category']) : null;
+        $event = isset($filters['event']) ? Tournament::findOrFail($filters['event']) : $category?->tournament;
+        if ($category?->tournament_id !== $event?->id) {
+            $category = null;
+        }
+        $categories = $event
+            ? $event->categories->each->setRelation('tournament', $event)
+            : Category::outsideEvents()->orderBy('name')->get();
+
+        return [
+            'events' => Tournament::latest('id')->get(['id', 'name', 'user_id']),
+            'event' => $event,
+            'category' => $category,
+            'categories' => $categories,
+            'names' => $categories->mapWithKeys(fn ($category) => [$category->id => $event ? $category->shortName() : $category->name]),
+        ];
     }
 
     public function create(Request $request)

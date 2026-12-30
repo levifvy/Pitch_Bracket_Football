@@ -12,6 +12,7 @@ $sum = fn ($column) => $standings->sum($column);
 @section('content')
     @if ($teamOptions)@include('events.partials.team-options')@endif
     <x-page-header :title="$tournament->name" :description="$tournament->categories->count() . ' ' . Str::plural('championship', $tournament->categories->count()) . ', ' . $standings->unique('id')->count() . ' teams. ' . $played . ' of ' . $all->count() . ' matches played.'" :back="route('events.index')" back-label="Events">
+        <a href="{{ route('results.index', ['event' => $tournament->id]) }}" class="btn btn-secondary">Results</a>
         @can('manage', $tournament)
             <a href="{{ route('events.championships.create', $tournament) }}" class="btn btn-secondary">Add championship</a>
             <a href="{{ route('events.edit', $tournament) }}" class="btn btn-secondary">Edit</a>

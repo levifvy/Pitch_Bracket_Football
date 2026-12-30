@@ -84,11 +84,9 @@ class Category extends Model
             return $this->teams()->withRecord()->ranked()->get()->each->setRelation('category', $this);
         }
 
-        $totals = $this->results()->groupBy('team_id')->select('team_id')
-            ->selectRaw(collect(Team::TOTALS)->map(fn ($column) => "SUM($column) AS $column")->implode(', '))
-            ->toBase()->get()->keyBy('team_id');
+        $totals = $this->results()->totals()->toBase()->get()->keyBy('team_id');
 
-        return $this->entrants()->withRecord($this->id)->withCount('championships')->get()->each(function (Team $team) use ($totals) {
+        return $this->entrants()->withRecord([$this->id])->withCount('championships')->get()->each(function (Team $team) use ($totals) {
             foreach (Team::TOTALS as $column) {
                 $team->$column = (int) ($totals->get($team->id)?->$column);
             }

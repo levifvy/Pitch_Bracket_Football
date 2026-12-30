@@ -192,6 +192,57 @@ class TournamentTest extends TestCase
         $this->get(route('categories.show', $category))->assertOk()->assertSee(route('events.show', $event));
     }
 
+    public function test_the_results_of_one_event_are_shown_on_their_own(): void
+    {
+        $league = Category::createFor($this->user, ['name' => 'Liga']);
+        $guest = Team::createFor($this->user, ['name' => 'Invitado', 'category_id' => $league->id]);
+        $rival = Team::createFor($this->user, ['name' => 'Rival', 'category_id' => $league->id]);
+        $event = $this->createEvent();
+        $other = $this->createEvent(['name' => 'Otra', 'championships' => [['name' => 'Única', 'players_per_team' => 5, 'legs' => 1, 'teams' => "O 1\nO 2\nO 3\nO 4\nO 5\nO 6"]]]);
+        $basic = $event->categories->first();
+
+        // The same team wins 4-0 in the league, 2-0 in this event and 1-0 in the other
+        foreach ([[$league, $rival, 4], [$basic, $basic->entrants->first(), 2], [$other->categories->first(), $other->teams()->first(), 1]] as [$category, $against, $goals]) {
+            if ($category->tournament_id) {
+                $category->entrants()->attach($guest);
+            }
+            Game::create(['category_id' => $category->id, 'team1_id' => $guest->id, 'team2_id' => $against->id, 'game_date' => now()->subDay()])
+                ->recordResult(['goals' => $goals], ['goals' => 0]);
+        }
+        $only = ['event' => $event->id];
+
+        $page = $this->get(route('results.index', $only))->assertOk()->assertSee('Copa: results')->assertSee(route('results.players', $only));
+        $this->assertEqualsCanonicalizing($event->teams()->pluck('id')->all(), $page->viewData('teams')->modelKeys());
+        $first = $page->viewData('teams')[0];
+        $this->assertSame([$guest->id, 3, 2], [$first->id, $first->points, $first->goals]);
+
+        $this->assertCount(3, $this->get(route('results.categories', $only))->assertOk()->assertSee('By championship')->viewData('tables'));
+        // A championship leads to its event, and one from elsewhere is ignored
+        $page = $this->get(route('results.categories', ['category' => $basic->id]))->assertOk();
+        $this->assertSame([$event->id, [$basic->id]], [$page->viewData('event')->id, $page->viewData('tables')->pluck('id')->all()]);
+        $this->assertCount(3, $this->get(route('results.categories', [...$only, 'category' => $league->id]))->viewData('tables'));
+
+        $this->assertCount(2, $this->get(route('results.list', $only))->assertOk()->viewData('results'));
+        $page = $this->get(route('results.list', [...$only, 'team' => $guest->id]))->assertOk();
+        $this->assertEquals(2, $page->viewData('results')->sole()->goals);
+        $selected = $page->viewData('selected');
+        $this->assertSame([1, 1, 2, 20], [$selected->played, $selected->wins, $selected->goals, $selected->score]);
+        $this->assertNull($this->get(route('results.list', [...$only, 'team' => $rival->id]))->viewData('selected'));
+        $this->assertEquals(4, $guest->fresh()->goals);
+
+        $this->post(route('events.simulate', $event), ['scope' => 'all']);
+        $players = $this->get(route('results.players', $only))->assertOk()->viewData('players');
+        $this->assertSame(Player::whereIn('team_id', $event->teams()->select('teams.id'))->count(), $players->total());
+        $this->assertGreaterThan(0, $players->first()->played);
+
+        // Whoever organises events finds their own first, but every event can be seen
+        $this->get(route('results.index'))->assertSeeInOrder(['My events', 'Otra', 'Copa'])->assertDontSee('Other events');
+        $this->get(route('events.show', $event))->assertSee(route('results.index', $only));
+        $this->get(route('results.index', ['event' => 9999]))->assertNotFound();
+        auth()->logout();
+        $this->get(route('results.index', $only))->assertOk()->assertDontSee('My events');
+    }
+
     public function test_the_home_page_shows_the_latest_events(): void
     {
         $this->get(route('home'))->assertOk()->assertSee('No events yet');
