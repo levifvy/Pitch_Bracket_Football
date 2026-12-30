@@ -83,7 +83,7 @@ class PlayerController extends Controller
         return $request->validate([
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
-            'age' => 'required|integer|between:4,99',
+            'age' => 'required|integer|between:' . Player::MIN_AGE . ',' . Player::MAX_AGE,
             'position' => ['required', Rule::in(Player::POSITIONS)],
             'nif' => ['required', 'string', 'max:20', Rule::unique('players')->ignore($player)],
             'team_id' => ['required', Rule::in($this->teams($request)->modelKeys())],

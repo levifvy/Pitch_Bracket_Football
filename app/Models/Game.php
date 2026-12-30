@@ -104,6 +104,14 @@ class Game extends Model
         return $this->started_at ? $this->secondsAt($this->finishedAt() ?? now()->min($this->started_at->copy()->addHours(self::MAX_HOURS))) : 0;
     }
 
+    /** Seconds that its clock has been stopped. A match nobody finished doesn't go on for ever */
+    public function stoppedSeconds(): int
+    {
+        $end = $this->finishedAt() ?? now()->min($this->started_at->copy()->addHours(self::MAX_HOURS));
+
+        return collect($this->pauses())->sum(fn ($pause) => max(0, ($pause[1] ?? $end)->getTimestamp() - $pause[0]->getTimestamp()));
+    }
+
     /** @return array<int, array{Carbon, ?Carbon}> When each pause began and ended. The current one has no end */
     public function pauses(): array
     {

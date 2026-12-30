@@ -26,6 +26,19 @@ $id = fn ($name) => str_replace('.', '-', $prefix . $name);
             @error($prefix . $name)<p class="mt-1.5 text-sm text-danger">{{ $message }}</p>@enderror
         </div>
     @endforeach
+    <fieldset>
+        <legend class="label">Ages of the made-up players</legend>
+        <div class="grid grid-cols-2 gap-3">
+            @foreach (['age_from' => 'From', 'age_to' => 'To'] as $name => $label)
+                <label for="{{ $id($name) }}" class="flex items-center gap-2 text-sm">{{ $label }}
+                    <input type="number" id="{{ $id($name) }}" name="{{ $field($name) }}" value="{{ old($prefix . $name, $championship[$name]) }}" min="{{ App\Models\Player::MIN_AGE }}" max="{{ App\Models\Player::MAX_AGE }}" inputmode="numeric" class="input min-w-0" aria-invalid="{{ $errors->has($prefix . $name) ? 'true' : 'false' }}">
+                </label>
+            @endforeach
+        </div>
+        @foreach (['age_from', 'age_to'] as $name)
+            @error($prefix . $name)<p class="mt-1.5 text-sm text-danger">{{ $message }}</p>@enderror
+        @endforeach
+    </fieldset>
     <div class="space-y-5" x-data="teamPicker({ selected: @js(array_map(intval(...), (array) old($prefix . 'team_ids', []))), names: @js(old($prefix . 'teams', $championship['teams']) ?? ''), replace: @js(! session()->hasOldInput()) })">
         @include('events.partials.team-picker', ['id' => $id('team_ids'), 'name' => $field('team_ids'), 'label' => 'Teams you already have'])
         <div>

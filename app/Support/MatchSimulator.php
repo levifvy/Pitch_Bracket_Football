@@ -118,8 +118,7 @@ class MatchSimulator
                 }
                 if ($red) {
                     $log[] = ['red_card', $side, $id, $second];
-                    // Nobody comes on for them either
-                    $squads[$side][$id]['to'] = $second - 1;
+                    $squads[$side] = $this->sendOff($squads[$side], $id, $second);
                 }
             }
         }
@@ -139,7 +138,7 @@ class MatchSimulator
     private function lineUp(Team $team, int $size, int $length): array
     {
         $squad = $team->players->sortBy('id')->values();
-        $row = fn ($player, $from, $to) => ['code' => preg_match('/\((\w+)\)/', $player->position, $code) ? $code[1] : 'CM', 'from' => $from, 'to' => $to, 'yellows' => 0];
+        $row = fn ($player, $from, $to, $for = null) => ['code' => preg_match('/\((\w+)\)/', $player->position, $code) ? $code[1] : 'CM', 'from' => $from, 'to' => $to, 'for' => $for, 'yellows' => 0];
         $players = $squad->take($size)->mapWithKeys(fn ($player) => [$player->id => $row($player, 0, $length)])->all();
         $bench = $squad->slice($size)->filter(fn ($player) => ! str_contains($player->position, '(GK)'));
 
@@ -147,12 +146,21 @@ class MatchSimulator
             $out = array_keys(array_filter($players, fn ($other) => $other['from'] === 0 && $other['to'] === $length && $other['code'] !== 'GK'));
             if ($out && random_int(1, 10) <= 7) {
                 $second = random_int(intdiv($length, 2), intdiv($length * 9, 10));
-                $players[$out[array_rand($out)]]['to'] = $second;
-                $players[$player->id] = $row($player, $second + 1, $length);
+                $replaced = $out[array_rand($out)];
+                $players[$replaced]['to'] = $second;
+                $players[$player->id] = $row($player, $second + 1, $length, $replaced);
             }
         }
 
         return $players;
+    }
+
+    /** Their team goes on with one player fewer, so whoever was going to come on for them stays on the bench */
+    private function sendOff(array $players, int $id, int $second): array
+    {
+        $players[$id]['to'] = $second - 1;
+
+        return array_filter($players, fn ($player) => $player['for'] !== $id);
     }
 
     /** Somebody who is on the pitch at that moment, or null if nobody can */

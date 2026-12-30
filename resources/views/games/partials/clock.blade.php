@@ -4,7 +4,6 @@ $live = $game->isLive();
 $paused = $live && $game->isPaused();
 $finished = $game->finishedAt();
 $pauses = $game->pauses();
-$stopped = collect($pauses)->sum(fn ($pause) => ($pause[1] ?? $finished ?? now())->getTimestamp() - $pause[0]->getTimestamp());
 $length = fn (int $seconds) => gmdate($seconds >= 3600 ? 'G:i:s' : 'i:s', $seconds);
 // The main button changes with the match. Finishing asks first
 [$action, $label] = match (true) {
@@ -71,7 +70,7 @@ $state = match (true) {
             @foreach ([
                 ['Kick-off', $game->started_at->format('H:i:s'), $game->started_at->format('j M Y')],
                 ['Pauses', count($pauses), $paused ? 'Paused now' : null],
-                ['Time stopped', $length($stopped), null],
+                ['Time stopped', $length($game->stoppedSeconds()), null],
                 ['Full time', $finished?->format('H:i:s') ?? '–', $finished?->format('j M Y')],
             ] as [$term, $value, $detail])
                 <div>

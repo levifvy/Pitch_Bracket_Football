@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\TournamentController;
 use App\Models\Category;
 use App\Models\Game;
 use App\Models\Player;
@@ -9,6 +10,7 @@ use App\Models\Result;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Support\MatchSimulator;
 use App\Support\TournamentBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,6 +66,53 @@ class TournamentTest extends TestCase
         }
         // Without a start date everything has been played by yesterday
         $this->assertSame(now()->subDay()->toDateString(), $pro->games()->latest('game_date')->first()->game_date->toDateString());
+    }
+
+    public function test_a_full_event_does_not_offer_more_championships(): void
+    {
+        $event = $this->createEvent();
+        $this->get(route('events.show', $event))->assertSee('Add championship');
+        foreach (range(4, TournamentController::MAX_CHAMPIONSHIPS) as $n) {
+            $event->categories()->create(['name' => "Copa: $n"]);
+        }
+        $this->get(route('events.show', $event))->assertOk()->assertDontSee('Add championship');
+    }
+
+    public function test_the_players_have_the_ages_of_their_championship(): void
+    {
+        $data = $this->data();
+        $data['championships'][0] = [...$data['championships'][0], 'age_from' => 3, 'age_to' => 5];
+        $data['championships'][1] = [...$data['championships'][1], 'age_from' => 6, 'age_to' => 6];
+        [$nursery, $primary, $adults] = $this->createEvent($data)->categories;
+
+        foreach ([[$nursery, 3, 5], [$primary, 6, 6], [$adults, ...TournamentBuilder::AGES]] as [$category, $from, $to]) {
+            $ages = Player::whereIn('team_id', $category->teams()->select('id'))->pluck('age');
+            $this->assertGreaterThanOrEqual($from, $ages->min());
+            $this->assertLessThanOrEqual($to, $ages->max());
+        }
+
+        $data['name'] = 'Otra';
+        $data['championships'][0]['age_from'] = 2;
+        $this->post(route('events.store'), $data)->assertSessionHasErrors('championships.0.age_from');
+        $data = $this->data(['name' => 'Otra']);
+        $data['championships'][0] = [...$data['championships'][0], 'teams' => implode("\n", range(1, 6)), 'age_from' => 9, 'age_to' => 8];
+        $this->post(route('events.store'), $data)->assertSessionHasErrors('championships.0.age_to');
+
+        $player = ['name' => 'Nil', 'last_name' => 'Ruiz', 'age' => 3, 'position' => Player::POSITIONS[0], 'nif' => 'FIC-1', 'team_id' => $nursery->teams()->first()->id];
+        $this->post(route('players.store'), $player)->assertSessionHasNoErrors();
+        $this->post(route('players.store'), [...$player, 'nif' => 'FIC-2', 'age' => 2])->assertSessionHasErrors('age');
+    }
+
+    public function test_nobody_comes_on_for_a_player_who_was_sent_off(): void
+    {
+        $row = fn ($from, $to, $for = null) => ['code' => 'CM', 'from' => $from, 'to' => $to, 'for' => $for, 'yellows' => 0];
+        $squad = [1 => $row(0, 3000), 2 => $row(0, 2000), 3 => $row(0, 5400), 12 => $row(3001, 5400, 1), 13 => $row(2001, 5400, 2)];
+
+        $squad = (new \ReflectionMethod(MatchSimulator::class, 'sendOff'))->invoke(new MatchSimulator, $squad, 1, 1500);
+
+        $this->assertSame([1, 2, 3, 13], array_keys($squad));
+        $this->assertSame(1499, $squad[1]['to']);
+        $this->assertCount(2, array_filter($squad, fn ($player) => $player['from'] <= 4000 && $player['to'] >= 4000));
     }
 
     public function test_everybody_plays_everybody(): void

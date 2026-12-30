@@ -17,6 +17,11 @@ class Player extends Model
 
     public const SEARCHABLE = ['name', 'last_name'];
 
+    /** From nursery school on */
+    public const MIN_AGE = 3;
+
+    public const MAX_AGE = 99;
+
     public const POSITIONS = [
         'Goalkeeper_(GK)',
         'Center-back_(CB)',
