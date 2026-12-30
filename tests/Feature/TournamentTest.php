@@ -192,6 +192,22 @@ class TournamentTest extends TestCase
         $this->get(route('categories.show', $category))->assertOk()->assertSee(route('events.show', $event));
     }
 
+    public function test_the_home_page_shows_the_latest_events(): void
+    {
+        $this->get(route('home'))->assertOk()->assertSee('No events yet');
+
+        $event = $this->createEvent();
+        $this->get(route('home'))->assertOk()->assertSee(['Copa', '0 of 66 matches played']);
+        $this->assertCount(0, $event->leaders());
+
+        $this->post(route('events.simulate', $event), ['scope' => 'all']);
+        $leaders = $event->leaders();
+        $this->assertSame($event->categories->modelKeys(), $leaders->pluck('category_id')->all());
+
+        auth()->logout();
+        $this->get(route('home'))->assertOk()->assertSee(['66 of 66 matches played', route('events.show', $event), ...$leaders->pluck('name')]);
+    }
+
     public function test_future_matches_are_played_by_hand(): void
     {
         $event = $this->createEvent(['starts_on' => now()->addWeek()->toDateString()]);

@@ -13,11 +13,7 @@
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($tournaments as $tournament)
                 <li>
-                    <a href="{{ route('events.show', $tournament) }}" class="card card-link block h-full p-5">
-                        <span class="display block text-2xl text-heading break-words">{{ $tournament->name }}</span>
-                        <span class="mt-1 block text-sm text-gray-600">{{ $tournament->categories_count }} {{ Str::plural('championship', $tournament->categories_count) }}, {{ $tournament->teams_count }} teams</span>
-                        <span class="mt-1 block text-sm text-gray-600">{{ $tournament->played_count }} of {{ $tournament->games_count }} matches played</span>
-                    </a>
+                    @include('events.partials.card')
                 </li>
             @endforeach
         </ul>

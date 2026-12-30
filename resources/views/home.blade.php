@@ -16,6 +16,24 @@
         </div>
     </section>
 
+    @if ($tournaments->isNotEmpty() || Auth::check())
+        <section class="shell pt-14 lg:pt-20">
+            <div class="mb-4 flex items-end justify-between gap-4">
+                <h2 class="display text-3xl text-heading">Events</h2>
+                <a href="{{ route('events.index') }}" class="link text-sm">All events</a>
+            </div>
+            @if ($tournaments->isEmpty())
+                <x-empty-state title="No events yet"><a href="{{ route('events.create') }}" class="link">Create one and simulate its matches</a></x-empty-state>
+            @else
+                <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($tournaments as $tournament)
+                        <li class="min-w-0">@include('events.partials.card', ['leaders' => $tournament->leaders()])</li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endif
+
     <div class="shell grid grid-cols-1 gap-12 py-14 lg:grid-cols-[3fr_2fr] lg:py-20">
         <section>
             <div class="mb-4 flex items-end justify-between gap-4">
