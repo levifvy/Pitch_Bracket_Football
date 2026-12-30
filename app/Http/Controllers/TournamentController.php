@@ -25,7 +25,7 @@ class TournamentController extends Controller
 
     public function index()
     {
-        $tournaments = Tournament::withCount(['categories', 'teams', 'games', 'games as played_count' => fn ($query) => $query->whereNotNull('played_at')])->latest('id')->paginate(20);
+        $tournaments = Tournament::withProgress()->latest('id')->paginate(20);
 
         return view('events.index', compact('tournaments'));
     }

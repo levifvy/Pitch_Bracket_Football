@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasOwner;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -45,6 +46,18 @@ class Tournament extends Model
     public function games(): HasManyThrough
     {
         return $this->hasManyThrough(Game::class, Category::class);
+    }
+
+    /** How big it is and how much of it has been played */
+    public function scopeWithProgress(Builder $query): void
+    {
+        $query->withCount(['categories', 'teams', 'games', 'games as played_count' => fn ($query) => $query->whereNotNull('played_at')]);
+    }
+
+    /** The first team of each championship, once it has started */
+    public function leaders(): Collection
+    {
+        return $this->standings()->unique('category_id')->filter(fn ($team) => $team->played > 0)->sortBy('category_id')->values();
     }
 
     /** Teams with their record, points and goal difference, ordered as in a football table */
