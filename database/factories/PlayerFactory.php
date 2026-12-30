@@ -22,8 +22,8 @@ class PlayerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->firstName,
-            'last_name' => $this->faker->lastName,
+            'name' => $this->faker->firstName(),
+            'last_name' => $this->faker->lastName(),
             'age' => $this->faker->numberBetween(18, 40),
             'image' => null,
             'position' => $this->faker->randomElement(['Goalkeeper_(GK)',
