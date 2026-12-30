@@ -229,7 +229,8 @@ app/
 ├── Console/Commands/    Comando para nombrar administradores
 ├── Http/Controllers/    Páginas y validaciones
 ├── Models/              Datos, puntuación y clasificación
-└── Providers/           Permisos (AuthServiceProvider)
+└── Providers/           Permisos (AuthServiceProvider) y ajustes de arranque
+bootstrap/               Rutas, middleware y providers que carga la aplicación
 database/                Migraciones y datos de ejemplo
 resources/
 ├── css/ y js/           Tema, estilos y comportamiento
