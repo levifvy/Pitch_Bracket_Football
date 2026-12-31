@@ -3,7 +3,7 @@
 <div class="grid gap-5 sm:grid-cols-2">
     <x-field name="name" label="First name" :value="$player?->name" required autofocus />
     <x-field name="last_name" label="Last name" :value="$player?->last_name" required />
-    <x-field name="age" label="Age" type="number" min="4" max="99" inputmode="numeric" :value="$player?->age" required />
+    <x-field name="age" label="Age" type="number" :min="App\Models\Player::MIN_AGE" :max="App\Models\Player::MAX_AGE" inputmode="numeric" :value="$player?->age" required />
     <x-field name="nif" label="NIF" :value="$player?->nif" maxlength="20" hint="Only whoever manages the team can see it." required />
     <x-field name="position" label="Position" type="select" required>
         <option value="">Choose a position</option>

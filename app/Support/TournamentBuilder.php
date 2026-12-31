@@ -24,6 +24,9 @@ class TournamentBuilder
     /** The three championships that a new event suggests */
     public const LEVELS = ['Básica' => 7, 'Regular' => 11, 'Profesional' => 11];
 
+    /** Ages of the made-up players, unless the organiser chooses others */
+    public const AGES = [17, 36];
+
     private const KICK_OFFS = ['12:00', '16:15', '18:30', '20:45', '10:00'];
 
     /** The same that GameController asks for */
@@ -85,7 +88,7 @@ class TournamentBuilder
     /**
      * The settings have the names of the new teams, and the ids of those that exist already.
      *
-     * @param  array{name: string, players_per_team: int, legs: int, teams: array<int, string>, team_ids: array<int, int>}  $settings
+     * @param  array{name: string, players_per_team: int, legs: int, ages: array{int, int}, teams: array<int, string>, team_ids: array<int, int>}  $settings
      */
     public function addChampionship(Tournament $tournament, array $settings, ?Carbon $start): Category
     {
@@ -103,7 +106,7 @@ class TournamentBuilder
 
             return $team;
         });
-        $this->addPlayers($teams, $settings['players_per_team']);
+        $this->addPlayers($teams, $settings['players_per_team'], $settings['ages']);
         $teams = $teams->concat(Team::findMany($settings['team_ids']));
         $category->entrants()->attach($teams->pluck('id'));
         $this->addGames($category, $teams, $start);
@@ -205,7 +208,7 @@ class TournamentBuilder
         return $rounds;
     }
 
-    private function addPlayers(Collection $teams, int $size): void
+    private function addPlayers(Collection $teams, int $size, array $ages): void
     {
         $codes = collect(Player::POSITIONS)->keyBy(fn ($position) => Str::between($position, '(', ')'));
         $starters = self::LINE_UPS[$size];
@@ -222,7 +225,7 @@ class TournamentBuilder
                 $rows[] = [
                     'name' => $name[0],
                     'last_name' => $name[1],
-                    'age' => random_int(17, 36),
+                    'age' => random_int(...$ages),
                     'position' => $codes[$position],
                     // Clearly not a real identity number
                     'nif' => 'FIC-' . Str::upper(Str::random(12)),

@@ -153,6 +153,20 @@ class MatchLogTest extends TestCase
         $this->assertSame(11 * 60, $other->refresh()->playedSeconds());
     }
 
+    public function test_the_time_stopped_and_the_kick_off_are_shown_right(): void
+    {
+        $this->clock('start');
+        $this->log('goal', $this->ana);
+        // Both in the same second
+        $this->get(route('games.show', $this->game))->assertSeeInOrder(['Match log', 'Kick-off, ', 'Goal, ']);
+
+        $this->travel(30)->minutes();
+        $this->clock('pause');
+        $this->travel(3)->days();
+        $this->assertSame((Game::MAX_HOURS * 60 - 30) * 60, $this->game->refresh()->stoppedSeconds());
+        $this->get(route('games.show', $this->game))->assertSee('3:30:00');
+    }
+
     public function test_matches_without_clock_are_written_down_later(): void
     {
         $this->game->update(['game_date' => now()->subDay()]);

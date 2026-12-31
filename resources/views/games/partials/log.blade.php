@@ -9,7 +9,8 @@ $empty = $canAdd ? collect([$game->team1, $game->team2])->filter(fn ($team) => $
 // The kick-off and the pauses go between the events, in order
 $moments = $game->events->map(fn ($event) => [$event->happened_at, $event]);
 if ($game->started_at) {
-    $moments->push([$game->started_at, 'Kick-off']);
+    // First, because something may happen in that same second
+    $moments->prepend([$game->started_at, 'Kick-off']);
     foreach ($game->pauses() as [$from, $to]) {
         $moments->push([$from, 'Clock paused']);
         if ($to) {
