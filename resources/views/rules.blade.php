@@ -19,6 +19,9 @@
                     <li>{{ __('If the match is a draw, nobody gets points for the outcome.') }}</li>
                     <li>{{ __('Goals, fouls and cards count in every match, whatever the outcome.') }}</li>
                     <li>{{ __('Teams with the same score are ordered by goals.') }}</li>
+                    <li>{{ __('What the referee annuls stays in the match log, but doesn\'t count.') }}</li>
+                    <li>{{ __('The second yellow card of a player is also a red card.') }}</li>
+                    <li>{{ __('A team that doesn\'t turn up loses at least :goals-0.', ['goals' => App\Models\Game::FORFEIT_GOALS]) }}</li>
                     <li>{{ __('Any other kind of foul is treated like a yellow card.') }}</li>
                 </ul>
             </div>

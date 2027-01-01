@@ -32,6 +32,7 @@ La interfaz está en inglés.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador, de la liga o del evento que se elija.
 - **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
+- **Incidencias:** goles y tarjetas anulados, penaltis, lesiones, expulsión del cuerpo técnico, partidos suspendidos e incomparecencias.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
 - **Imágenes:** foto de cada jugador y escudo de cada equipo.
 - **Buscador general:** encuentra equipos, categorías, jugadores y partidos.
@@ -151,7 +152,7 @@ Además, la aplicación comprueba que:
 
 En la página del partido, el botón principal cambia según el momento: **Start**, **Pause** y **Resume**. Al lado, **Finish** termina el partido y guarda el resultado. El panel muestra la hora real de inicio, cada pausa, la hora del final y el tiempo jugado sin las pausas, que sigue contando aunque se cierre la página.
 
-**Match log** anota goles, goles en propia puerta, faltas y tarjetas, con su jugador. Solo se puede anotar algo sin jugador si el equipo aún no tiene ninguno. Durante el partido, la hora exacta se guarda sola. Al terminar, o si el partido se jugó sin cronómetro, se indica el minuto.
+**Match log** anota goles, goles en propia puerta, faltas y tarjetas, con su jugador. Solo se puede anotar algo sin jugador si el equipo aún no tiene ninguno. Durante el partido, la hora exacta se guarda sola; si algo se olvidó, **Did it happen earlier?** permite indicar su minuto. Al terminar, o si el partido se jugó sin cronómetro, se indica el minuto.
 
 - El marcador y los cuadros de cada equipo son la suma de lo anotado. Quien tenga abierta la página de un partido en juego los ve cambiar en unos segundos.
 - La clasificación cambia al pulsar **Finish**. Después, si se añaden o borran sucesos, el resultado los sigue.
@@ -159,6 +160,19 @@ En la página del partido, el botón principal cambia según el momento: **Start
 - Al terminar, en **Players** se marca quién jugó y su valoración.
 - Un gol en propia puerta suma al rival y no cuenta como gol del jugador.
 - Un jugador puede recibir hasta dos amarillas y una roja, y no puede tener sucesos posteriores a su expulsión.
+
+### Incidencias
+
+| Qué ha pasado | Qué hacer |
+| --- | --- |
+| El árbitro anula un gol, una falta o una tarjeta | **Annul**, en su línea del registro, y el motivo. Sigue a la vista, tachado, pero no cuenta. **Make it count again** lo deshace |
+| Se anotó algo por error | La papelera de su línea lo borra |
+| Segunda amarilla | Basta con anotarla: la roja se añade sola, y desaparece si se anula o se borra una de las dos amarillas |
+| Expulsión directa | **Red card** y el jugador |
+| Expulsión de alguien del cuerpo técnico | **Coach sent off** y la última opción de la lista de su equipo. No suma puntos |
+| Penalti marcado o fallado, o lesión | Están en **Less common**. El penalti marcado cuenta como gol; los otros dos solo quedan anotados |
+| Lluvia, falta de luz, lesión grave o altercados | **Suspend**, debajo del reloj. **Resume** continúa el partido, aunque sea otro día, y **Finish** lo deja como está |
+| Un equipo no se presenta, abandona o alinea a quien no puede | **Award the match**, debajo del reloj, también con el partido terminado. El otro gana 3-0, o con su resultado si ganaba por más. Se deshace con **Delete result** |
 
 ### Mérito de los jugadores
 

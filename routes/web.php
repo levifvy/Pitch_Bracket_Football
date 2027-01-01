@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GameClockController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\GameEventController;
+use App\Http\Controllers\GameForfeitController;
 use App\Http\Controllers\GameResultController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
@@ -40,7 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::put('games/{game}/result', [GameResultController::class, 'update'])->name('games.result.update');
     Route::delete('games/{game}/result', [GameResultController::class, 'destroy'])->name('games.result.destroy');
     Route::post('games/{game}/clock', GameClockController::class)->name('games.clock');
+    Route::post('games/{game}/forfeit', GameForfeitController::class)->name('games.forfeit');
     Route::post('games/{game}/events', [GameEventController::class, 'store'])->name('games.events.store');
+    Route::patch('games/{game}/events/{event}', [GameEventController::class, 'update'])->scopeBindings()->name('games.events.update');
     Route::delete('games/{game}/events/{event}', [GameEventController::class, 'destroy'])->scopeBindings()->name('games.events.destroy');
     Route::resource('events', TournamentController::class)->parameters(['events' => 'tournament']);
     Route::get('events/{tournament}/championships/create', [TournamentController::class, 'createChampionship'])->name('events.championships.create');

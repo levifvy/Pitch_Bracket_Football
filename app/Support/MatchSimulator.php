@@ -83,7 +83,7 @@ class MatchSimulator
             foreach (['game_events', 'results', 'player_stats'] as $table) {
                 DB::table($table)->whereIn('game_id', $games)->delete();
             }
-            Game::whereKey($games)->update(['played_at' => null, 'started_at' => null, 'breaks' => null]);
+            Game::whereKey($games)->update(['played_at' => null, 'started_at' => null, 'breaks' => null, 'forfeit_team_id' => null, 'forfeit_reason' => null]);
             $this->recalculate($tournament->teams()->pluck('id'));
         });
     }
@@ -112,12 +112,13 @@ class MatchSimulator
                 }
                 $log[] = ['foul', $side, $id, $second];
                 $red = random_int(1, self::FOULS_PER_RED) === 1;
+                $secondYellow = false;
                 if (! $red && random_int(1, self::FOULS_PER_YELLOW) === 1) {
                     $log[] = ['yellow_card', $side, $id, $second];
-                    $red = ++$squads[$side][$id]['yellows'] === 2;
+                    $secondYellow = $red = ++$squads[$side][$id]['yellows'] === 2;
                 }
                 if ($red) {
-                    $log[] = ['red_card', $side, $id, $second];
+                    $log[] = ['red_card', $side, $id, $second, $secondYellow];
                     $squads[$side] = $this->sendOff($squads[$side], $id, $second);
                 }
             }
@@ -207,8 +208,9 @@ class MatchSimulator
         $stamps = ['created_at' => now()->toDateTimeString(), 'updated_at' => now()->toDateTimeString()];
 
         $rows = ['game_events' => [], 'results' => [], 'player_stats' => []];
-        foreach ($log as [$type, $side, $id, $second]) {
-            $rows['game_events'][] = ['game_id' => $game->id, 'team_id' => $teamIds[$side], 'player_id' => $id, 'type' => $type, 'happened_at' => $time($second), ...$stamps];
+        foreach ($log as $entry) {
+            [$type, $side, $id, $second] = $entry;
+            $rows['game_events'][] = ['game_id' => $game->id, 'team_id' => $teamIds[$side], 'player_id' => $id, 'type' => $type, 'happened_at' => $time($second), 'second_yellow' => $entry[4] ?? false, ...$stamps];
         }
 
         $game->started_at = $start;
