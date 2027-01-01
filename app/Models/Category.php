@@ -25,6 +25,8 @@ class Category extends Model
 
     protected $fillable = ['name'];
 
+    protected $casts = ['lots_teams' => 'array', 'lots_at' => 'datetime'];
+
     protected static function booted(): void
     {
         static::deleting(function (Category $category) {
@@ -48,6 +50,12 @@ class Category extends Model
     public function scopeOpenToTeams(Builder $query, User $user): void
     {
         $query->whereNotNull('tournament_id')->managedBy($user)->has('entrants', '<', TournamentBuilder::MAX_TEAMS);
+    }
+
+    /** Who drew lots for the title */
+    public function lotsDrawer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'lots_by');
     }
 
     /** The event that this championship belongs to, if any */
@@ -84,7 +92,7 @@ class Category extends Model
             return $this->teams()->withRecord()->ranked()->get()->each->setRelation('category', $this);
         }
 
-        $totals = $this->results()->totals()->toBase()->get()->keyBy('team_id');
+        $totals = $this->results()->withoutTiebreaks()->totals()->toBase()->get()->keyBy('team_id');
 
         return $this->entrants()->withRecord([$this->id])->withCount('championships')->get()->each(function (Team $team) use ($totals) {
             foreach (Team::TOTALS as $column) {

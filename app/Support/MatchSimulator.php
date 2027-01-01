@@ -8,6 +8,7 @@ use App\Models\PlayerStat;
 use App\Models\Result;
 use App\Models\Team;
 use App\Models\Tournament;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -47,38 +48,77 @@ class MatchSimulator
             ->where('game_date', '<=', now()->subHours(3))->whereDoesntHave('events');
     }
 
-    /** Plays the next round of each championship, or all of them. Returns the number of matches */
+    private const PENALTY_GOALS = 75;
+
+    /** Plays the next round of each championship, or all of them with their tiebreaks. Returns the number of matches */
     public function play(Tournament $tournament, bool $all): int
     {
         return DB::transaction(function () use ($tournament, $all) {
             Tournament::whereKey($tournament->id)->lockForUpdate()->first();
-            $games = self::playable($tournament)->with(['category', 'team1.players', 'team2.players'])->orderBy('round')->get();
-            if (! $all) {
-                $next = $games->groupBy('category_id')->map->min('round');
-                $games = $games->filter(fn ($game) => $game->round === $next[$game->category_id]);
+            $count = $this->playGames($tournament, $all);
+            // Each time there are fewer teams that are level
+            while ($all && $this->addTiebreaks($tournament)) {
+                $count += $this->playGames($tournament, true);
             }
 
-            $rows = ['game_events' => [], 'results' => [], 'player_stats' => []];
-            foreach ($games as $game) {
-                foreach ($this->playGame($game) as $table => $new) {
-                    array_push($rows[$table], ...$new);
-                }
-            }
-            foreach ($rows as $table => $list) {
-                foreach (array_chunk($list, 100) as $chunk) {
-                    DB::table($table)->insert($chunk);
-                }
-            }
-            $this->recalculate($games->pluck('team1_id')->merge($games->pluck('team2_id')));
-
-            return $games->count();
+            return $count;
         });
+    }
+
+    /** For the championships that ended level, if there has been time to play it since. The organiser sets up the others */
+    private function addTiebreaks(Tournament $tournament): bool
+    {
+        $added = false;
+        $limit = now()->subHours(3);
+        foreach ($tournament->titles()->filter->needsTiebreak() as $title) {
+            $last = Carbon::parse($title->category->games()->max('game_date'));
+            $date = $last->copy()->addDay();
+            if ($date->gt($limit)) {
+                $date = $last->copy()->addHours(Game::HOURS_BETWEEN_GAMES);
+            }
+            while ($date->lte($limit) && Game::clashing($date, $title->contenders->pluck('id')->all())->exists()) {
+                $date->addHour();
+            }
+            if ($date->lte($limit)) {
+                (new TournamentBuilder)->addTiebreak($title->category, $title->contenders, $date, false);
+                $added = true;
+            }
+        }
+
+        return $added;
+    }
+
+    private function playGames(Tournament $tournament, bool $all): int
+    {
+        $games = self::playable($tournament)->with(['category', 'team1.players', 'team2.players'])->orderBy('round')->get();
+        if (! $all) {
+            $next = $games->groupBy('category_id')->map->min('round');
+            $games = $games->filter(fn ($game) => $game->round === $next[$game->category_id]);
+        }
+
+        $rows = ['game_events' => [], 'results' => [], 'player_stats' => []];
+        foreach ($games as $game) {
+            foreach ($this->playGame($game) as $table => $new) {
+                array_push($rows[$table], ...$new);
+            }
+        }
+        foreach ($rows as $table => $list) {
+            foreach (array_chunk($list, 100) as $chunk) {
+                DB::table($table)->insert($chunk);
+            }
+        }
+        $this->recalculate($games->pluck('team1_id')->merge($games->pluck('team2_id')));
+
+        return $games->count();
     }
 
     /** Leaves the event as if nothing had been played */
     public function reset(Tournament $tournament): void
     {
         DB::transaction(function () use ($tournament) {
+            // They were needed because of those results
+            Game::whereIn('category_id', $tournament->categories()->select('id'))->where('is_tiebreak', true)->get()->each->delete();
+            $tournament->categories()->update(['lots_team_id' => null, 'lots_teams' => null, 'lots_at' => null, 'lots_by' => null]);
             $games = $tournament->games()->pluck('games.id');
             foreach (['game_events', 'results', 'player_stats'] as $table) {
                 DB::table($table)->whereIn('game_id', $games)->delete();
@@ -123,16 +163,53 @@ class MatchSimulator
                 }
             }
         }
-        foreach ([0, 1] as $side) {
-            foreach ($this->moments($this->poisson($expected[$side]), $length) as $second) {
-                $own = random_int(1, self::GOALS_PER_OWN_GOAL) === 1;
-                $from = $own ? 1 - $side : $side;
-                $id = $this->pick($squads[$from], $second, fn ($player) => $own ? 100 - self::SCORERS[$player['code']] : self::SCORERS[$player['code']]);
-                $log[] = [$own && $id ? 'own_goal' : 'goal', $own && $id ? $from : $side, $id, $second];
+        $score = [0, 0];
+        $play = function (float $share, int $from, int $to) use ($expected, &$score, &$squads, &$log) {
+            foreach ([0, 1] as $side) {
+                foreach ($this->moments($this->poisson($expected[$side] * $share), $to - $from) as $second) {
+                    $second += $from;
+                    $own = random_int(1, self::GOALS_PER_OWN_GOAL) === 1;
+                    $team = $own ? 1 - $side : $side;
+                    $id = $this->pick($squads[$team], $second, fn ($player) => $own ? 100 - self::SCORERS[$player['code']] : self::SCORERS[$player['code']]);
+                    $log[] = [$own && $id ? 'own_goal' : 'goal', $own && $id ? $team : $side, $id, $second];
+                    $score[$side]++;
+                }
+            }
+        };
+        $play(1, 0, $length);
+
+        $end = $length;
+        if ($game->is_tiebreak && $score[0] === $score[1]) {
+            if ($game->extra_time) {
+                // A third of the match more, with whoever was on the pitch
+                $end += intdiv($length, 3);
+                $squads = array_map(fn ($squad) => array_map(fn ($player) => $player['to'] === $length ? [...$player, 'to' => $end] : $player, $squad), $squads);
+                $play(1 / 3, $length, $end);
+            }
+            if ($score[0] === $score[1]) {
+                [$game->penalties1, $game->penalties2] = $this->penalties();
             }
         }
 
-        return $this->save($game, $squads, $log, $length);
+        return $this->save($game, $squads, $log, $end, intdiv($length, 2));
+    }
+
+    /** @return array{int, int} Five penalties each, unless one team can't be caught before, and then sudden death */
+    private function penalties(): array
+    {
+        $goals = [0, 0];
+        $left = [Game::PENALTIES, Game::PENALTIES];
+        for ($kick = 0; ; $kick++) {
+            if ($kick >= 2 * Game::PENALTIES && $kick % 2 === 0) {
+                $left = [1, 1];
+            }
+            $side = $kick % 2;
+            $left[$side]--;
+            $goals[$side] += random_int(1, 100) <= self::PENALTY_GOALS ? 1 : 0;
+            if ($goals[0] > $goals[1] + $left[1] || $goals[1] > $goals[0] + $left[0]) {
+                return $goals;
+            }
+        }
     }
 
     /** The first players of the squad start, and some of the others come on for them */
@@ -199,10 +276,9 @@ class MatchSimulator
     }
 
     /** Rows for the match log, the results and the players */
-    private function save(Game $game, array $squads, array $log, int $length): array
+    private function save(Game $game, array $squads, array $log, int $length, int $half): array
     {
         $teamIds = [$game->team1_id, $game->team2_id];
-        $half = intdiv($length, 2);
         $start = $game->game_date;
         $time = fn (int $second) => $start->copy()->addSeconds($second + ($second > $half ? self::HALF_TIME : 0))->toDateTimeString();
         $stamps = ['created_at' => now()->toDateTimeString(), 'updated_at' => now()->toDateTimeString()];

@@ -46,7 +46,7 @@ class ResultController extends Controller
             ? Team::with('category')->withRecord($championships)->find($filters['team']) : null;
         if ($selected && $event) {
             // To be shown, never saved: its totals in this event
-            $totals = Result::whereIn('category_id', $championships)->where('team_id', $selected->id)->totals()->toBase()->first();
+            $totals = Result::whereIn('category_id', $championships)->where('team_id', $selected->id)->withoutTiebreaks()->totals()->toBase()->first();
             foreach (Team::TOTALS as $column) {
                 $selected->$column = (int) $totals?->$column;
             }

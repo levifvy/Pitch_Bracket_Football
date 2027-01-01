@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasOwner;
+use App\Support\Title;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,23 +68,18 @@ class Tournament extends Model
         return $this->standings()->unique('category_id')->filter(fn ($team) => $team->played > 0)->sortBy('category_id')->values();
     }
 
+    /** @return BaseCollection<int, Title> The table and the winner of each championship, by its id */
+    public function titles(): BaseCollection
+    {
+        return $this->categories->toBase()->keyBy('id')->map(fn ($category) => new Title($category));
+    }
+
     /**
      * Teams with their record, points and goal difference, ordered as in a football table. Those that
      * play several of its championships appear once for each.
      */
-    public function standings(): Collection
+    public function standings(?BaseCollection $titles = null): Collection
     {
-        $teams = new Collection($this->categories->toBase()->flatMap(fn ($category) => $category->table()));
-
-        foreach ($teams as $team) {
-            $team->points = $team->wins * self::WIN + $team->draws * self::DRAW;
-            $team->difference = $team->goals - $team->goals_against;
-            $team->average = $team->played ? $team->points / $team->played : 0;
-        }
-
-        // Championships may have more or fewer matches, so between them what counts is the average.
-        // In the same championship it gives the same order as the points, once a round is complete
-        return $teams->sort(fn ($a, $b) => [$b->average, $b->difference, $b->goals, $a->red_cards, $a->yellow_cards, $a->name]
-            <=> [$a->average, $a->difference, $a->goals, $b->red_cards, $b->yellow_cards, $b->name])->values();
+        return new Collection(($titles ?? $this->titles())->flatMap->table->sort(Title::compare(...))->values());
     }
 }

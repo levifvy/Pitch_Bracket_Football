@@ -80,19 +80,19 @@ $sum = fn ($column) => $standings->sum($column);
         @php
         $teams = $byCategory->get($category->id, collect());
         $matches = $games->get($category->id, collect());
-        $over = $matches->isNotEmpty() && $matches->every->isPlayed();
         @endphp
         <section class="mt-12" aria-labelledby="championship-{{ $category->id }}">
             <div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                     <h2 id="championship-{{ $category->id }}" class="scroll-mt-24 display text-3xl text-heading">{{ $names[$category->id] }}</h2>
-                    <p class="text-sm text-gray-600">{{ __(':players players per team, :teams.', ['players' => $category->players_per_team, 'teams' => trans_choice(':count team|:count teams', $teams->count())]) }}@if ($over && $teams->isNotEmpty()) <strong class="font-semibold text-heading">{{ __('Champion: :team', ['team' => $teams->first()->name]) }}</strong>@endif</p>
+                    <p class="text-sm text-gray-600">{{ __(':players players per team, :teams.', ['players' => $category->players_per_team, 'teams' => trans_choice(':count team|:count teams', $teams->count())]) }}</p>
                 </div>
                 <a href="{{ route('results.players', ['category' => $category->id]) }}" class="link text-sm">{{ __('Player ranking') }}</a>
             </div>
             @if ($teams->isNotEmpty())
                 @include('events.partials.table', ['teams' => $teams, 'overall' => false, 'caption' => __('Ranking of :name', ['name' => $names[$category->id]])])
             @endif
+            @include('events.partials.title', ['title' => $titles[$category->id]])
             @can('manage', $category)
                 @include('events.partials.manage-teams')
             @endcan
@@ -102,7 +102,7 @@ $sum = fn ($column) => $standings->sum($column);
                     <div class="grid gap-x-8 gap-y-6 border-t border-gray-100 p-5 md:grid-cols-2 xl:grid-cols-3">
                         @foreach ($matches->groupBy('round') as $round => $list)
                             <div class="min-w-0">
-                                <h3 class="text-sm font-semibold text-gray-600">{{ $round ? __('Round :number', ['number' => $round]) : __('Other matches') }}, {{ $list->first()->game_date->translatedFormat(__('j M Y')) }}</h3>
+                                <h3 class="text-sm font-semibold text-gray-600">{{ $list->first()->is_tiebreak ? __('Tiebreak') : ($round ? __('Round :number', ['number' => $round]) : __('Other matches')) }}, {{ $list->first()->game_date->translatedFormat(__('j M Y')) }}</h3>
                                 <ul class="mt-1 divide-y divide-gray-100">
                                     @foreach ($list as $game)
                                         <li><a href="{{ route('games.show', $game) }}" class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 text-sm hover:text-accent"><span class="text-right">{{ $game->team1->name }}</span><span class="display text-lg whitespace-nowrap text-heading"><x-game-score :game="$game" /></span><span>{{ $game->team2->name }}</span></a></li>

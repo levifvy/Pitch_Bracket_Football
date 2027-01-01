@@ -137,7 +137,7 @@ class Team extends Model
      */
     public function scopeWithRecord(Builder $query, ?array $championships = null): void
     {
-        $counted = fn ($query) => $championships !== null ? $query->whereIn('results.category_id', $championships) : $query->counted();
+        $counted = fn ($query) => $championships !== null ? $query->withoutTiebreaks()->whereIn('results.category_id', $championships) : $query->counted();
         $results = fn (?int $outcome = null) => fn ($query) => $counted($query)->whereNotNull('goals_against')
             ->when($outcome !== null, fn ($query) => $query->where('match_results', $outcome));
 

@@ -16,9 +16,6 @@ use Illuminate\Validation\ValidationException;
 
 class GameController extends Controller
 {
-    /** Hours that must pass between two games of the same team */
-    private const HOURS_BETWEEN_GAMES = 2;
-
     public function index(Request $request)
     {
         $filters = $request->validate([
@@ -83,6 +80,9 @@ class GameController extends Controller
         Gate::authorize('manage', $game);
         $game->fill($this->validated($request, $game));
 
+        if ($game->is_tiebreak && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
+            throw ValidationException::withMessages(['category_id' => __('The category and the teams of a tiebreak can\'t change.')]);
+        }
         if ($game->isPlayed() && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
             throw ValidationException::withMessages(['category_id' => __('This game already has a result. Delete the result before changing its category or teams.')]);
         }
@@ -140,13 +140,8 @@ class GameController extends Controller
 
         $date = Carbon::parse($data['game_date']);
         $teams = [$data['team1_id'], $data['team2_id']];
-        $clash = Game::whereKeyNot($game?->id)
-            ->where('game_date', '>', $date->copy()->subHours(self::HOURS_BETWEEN_GAMES))
-            ->where('game_date', '<', $date->copy()->addHours(self::HOURS_BETWEEN_GAMES))
-            ->where(fn ($query) => $query->whereIn('team1_id', $teams)->orWhereIn('team2_id', $teams))
-            ->exists();
-        if ($clash) {
-            throw ValidationException::withMessages(['game_date' => __('One of the teams has another game less than :hours hours apart.', ['hours' => self::HOURS_BETWEEN_GAMES])]);
+        if (Game::whereKeyNot($game?->id)->clashing($date, $teams)->exists()) {
+            throw ValidationException::withMessages(['game_date' => __('One of the teams has another game less than :hours hours apart.', ['hours' => Game::HOURS_BETWEEN_GAMES])]);
         }
 
         return $data;

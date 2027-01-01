@@ -8,6 +8,7 @@ use App\Http\Controllers\GameClockController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\GameEventController;
 use App\Http\Controllers\GameForfeitController;
+use App\Http\Controllers\GamePenaltiesController;
 use App\Http\Controllers\GameResultController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TiebreakController;
 use App\Http\Controllers\TournamentController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::post('events/{tournament}/championships', [TournamentController::class, 'storeChampionship'])->name('events.championships.store');
     Route::post('events/{tournament}/simulate', [TournamentController::class, 'simulate'])->name('events.simulate');
     Route::delete('events/{tournament}/results', [TournamentController::class, 'reset'])->name('events.reset');
+    Route::post('games/{game}/penalties', GamePenaltiesController::class)->name('games.penalties');
+    Route::post('championships/{category}/tiebreak', [TiebreakController::class, 'store'])->name('championships.tiebreak');
+    Route::post('championships/{category}/lots', [TiebreakController::class, 'drawLots'])->name('championships.lots');
     Route::post('championships/{category}/teams', [ChampionshipTeamController::class, 'store'])->name('championships.teams.store');
     Route::delete('championships/{category}/teams/{team}', [ChampionshipTeamController::class, 'destroy'])->withoutScopedBindings()->name('championships.teams.destroy');
     Route::post('teams/{team}/championships', [ChampionshipTeamController::class, 'enterTeam'])->name('teams.championships.store');

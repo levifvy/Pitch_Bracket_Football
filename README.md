@@ -31,6 +31,7 @@ La interfaz está en inglés.
 - **Marcador:** cada partido tiene marcador, panel de tiempos en directo y estadísticas de los jugadores que participaron.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador, de la liga o del evento que se elija.
 - **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
+- **Desempates:** partido de desempate con prórroga opcional y penaltis, o sorteo, cuando un campeonato acaba igualado.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Incidencias:** goles y tarjetas anulados, penaltis, lesiones, expulsión del cuerpo técnico, partidos suspendidos e incomparecencias.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
@@ -203,7 +204,18 @@ Un equipo puede jugar varios campeonatos de varios eventos sin dejar su categor�
 
 Los jugadores de los equipos nuevos, sus posiciones y el calendario se generan solos. La simulación juega la siguiente jornada o todas, y anota cada gol, falta y tarjeta en el registro del partido. Influyen la fuerza de cada equipo, el campo propio, la posición de los jugadores y el formato: con menos jugadores, los partidos son más cortos y tienen más goles. Solo se simulan partidos cuya fecha ya ha pasado.
 
-Las clasificaciones de un evento usan los puntos habituales: 3 por victoria y 1 por empate. Los desempates se resuelven por diferencia de goles, goles a favor y menos tarjetas. Si los equipos no han jugado el mismo número de partidos, la general se ordena por puntos por partido.
+Las clasificaciones de un evento usan los puntos habituales: 3 por victoria y 1 por empate. Si hay igualdad, deciden la diferencia de goles, los goles a favor, los partidos entre los equipos igualados y las tarjetas. Si los equipos no han jugado el mismo número de partidos, la general se ordena por puntos por partido.
+
+### Desempates
+
+Si al acabar el calendario los primeros de un campeonato están igualados en todo, su página muestra **Title undecided** en lugar de un campeón. El organizador tiene dos opciones:
+
+- **Create tiebreak** crea el partido de desempate en la fecha elegida, con prórroga o sin ella. Si acaba en empate, al terminarlo se guardan los penaltis, que deciden el ganador. Con tres equipos o más, los emparejamientos se sortean, si son impares uno pasa sin jugar, y se crea otra ronda hasta que quede uno.
+- **Draw lots** decide el título al azar, por si el desempate no se puede jugar. Queda a la vista quién hizo el sorteo y cuándo, y no se puede repetir.
+
+El desempate no suma puntos ni goles en las clasificaciones ni en los totales de los equipos, pero sí cuenta para el mérito de sus jugadores. Si después se corrige un resultado y cambia quiénes están igualados, el título se vuelve a calcular y la página avisa de los desempates que ya no cuentan.
+
+**Simulate all** juega también los desempates, si ha pasado tiempo suficiente desde el último partido. **Delete results** los borra, junto con el sorteo.
 
 En **Results**, el selector **Show the results of** muestra solo un evento en las cuatro pestañas. Los eventos propios salen primero. El botón **Results** de la página del evento lleva ahí directamente.
 
