@@ -35,6 +35,12 @@ class Game extends Model
         'other' => 'Another reason',
     ];
 
+    /** Hours that must pass between two games of the same team */
+    public const HOURS_BETWEEN_GAMES = 2;
+
+    /** Penalties of each team before sudden death */
+    public const PENALTIES = 5;
+
     /** The winner of a match that is awarded wins at least by these goals to none */
     public const FORFEIT_GOALS = 3;
 
@@ -45,6 +51,8 @@ class Game extends Model
         'played_at' => 'datetime',
         'started_at' => 'datetime',
         'breaks' => 'array',
+        'is_tiebreak' => 'boolean',
+        'extra_time' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -298,6 +306,58 @@ class Game extends Model
         };
     }
 
+    /** Games of any of these teams that are too close to that time */
+    public function scopeClashing(Builder $query, Carbon $date, array $teams): void
+    {
+        $query->where('game_date', '>', $date->copy()->subHours(self::HOURS_BETWEEN_GAMES))
+            ->where('game_date', '<', $date->copy()->addHours(self::HOURS_BETWEEN_GAMES))
+            ->where(fn ($query) => $query->whereIn('team1_id', $teams)->orWhereIn('team2_id', $teams));
+    }
+
+    /** Only a tiebreak needs a winner. In the others a draw is a result like any other */
+    public function needsPenalties(): bool
+    {
+        return $this->is_tiebreak && $this->isPlayed() && $this->goalsOf($this->team1_id) === $this->goalsOf($this->team2_id);
+    }
+
+    public function hasPenalties(): bool
+    {
+        return $this->penalties1 !== null && $this->penalties2 !== null;
+    }
+
+    /** Null if it hasn't been played, or if it ended in a draw and no penalties have been saved */
+    public function winnerId(): ?int
+    {
+        if (! $this->isPlayed()) {
+            return null;
+        }
+
+        return [-1 => $this->team2_id, 0 => null, 1 => $this->team1_id][$this->goalsOf($this->team1_id) <=> $this->goalsOf($this->team2_id) ?: $this->penalties1 <=> $this->penalties2];
+    }
+
+    /** A shoot-out stops as soon as one team can't be caught, and after five penalties each it's sudden death */
+    public static function possiblePenalties(int $one, int $other): bool
+    {
+        [$most, $least] = [max($one, $other), min($one, $other)];
+
+        return match (true) {
+            $most === $least => false,
+            $most > self::PENALTIES => $most - $least === 1,
+            $most === self::PENALTIES => $most - $least <= 2,
+            default => $most - $least <= 3,
+        };
+    }
+
+    /** Returns false if the match doesn't need them (any more) */
+    public function savePenalties(int $one, int $other): bool
+    {
+        return DB::transaction(function () use ($one, $other) {
+            $game = self::whereKey($this->id)->lockForUpdate()->first();
+
+            return $game->needsPenalties() && $game->forceFill(['penalties1' => $one, 'penalties2' => $other])->save();
+        });
+    }
+
     public function goalsOf(int $teamId): int
     {
         return (int) $this->results->firstWhere('team_id', $teamId)?->goals;
@@ -440,6 +500,10 @@ class Game extends Model
                 $this->game_date = now()->startOfMinute();
             }
             $this->played_at ??= now();
+            // A goal added or annulled later may have given it a winner
+            if ($home['goals'] !== $away['goals']) {
+                $this->penalties1 = $this->penalties2 = null;
+            }
             $this->save();
         });
     }
@@ -461,7 +525,7 @@ class Game extends Model
                 }
                 $this->breaks = $breaks;
             }
-            $this->played_at = $this->forfeit_team_id = $this->forfeit_reason = null;
+            $this->played_at = $this->forfeit_team_id = $this->forfeit_reason = $this->penalties1 = $this->penalties2 = null;
             $this->save();
         });
     }

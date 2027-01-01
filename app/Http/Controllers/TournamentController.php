@@ -77,8 +77,9 @@ class TournamentController extends Controller
     public function show(Tournament $tournament)
     {
         $tournament->load('categories');
-        $standings = $tournament->standings();
-        $byCategory = $standings->groupBy('category_id');
+        $titles = $tournament->titles();
+        $standings = $tournament->standings($titles);
+        $byCategory = $titles->map->table;
         $games = $tournament->games()->with(['team1', 'team2', 'results'])->orderBy('round')->orderBy('game_date')->get()->groupBy('category_id');
         $players = Player::with('team')->whereIn('team_id', $standings->modelKeys())->withMerit($tournament->categories->modelKeys())->whereNotNull('totals.played');
         $scorers = (clone $players)->where('totals.goals', '>', 0)->orderByDesc('totals.goals')->orderByDesc('totals.merit')->orderBy('players.id')->take(5)->get();
@@ -87,7 +88,7 @@ class TournamentController extends Controller
 
         $teamOptions = Gate::allows('manage', $tournament) ? Team::options() : null;
 
-        return view('events.show', compact('tournament', 'standings', 'byCategory', 'games', 'scorers', 'best', 'playable', 'teamOptions'));
+        return view('events.show', compact('tournament', 'titles', 'standings', 'byCategory', 'games', 'scorers', 'best', 'playable', 'teamOptions'));
     }
 
     public function update(Request $request, Tournament $tournament)

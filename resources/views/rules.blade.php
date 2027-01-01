@@ -32,6 +32,15 @@
             </div>
         </section>
         <section class="card p-6 sm:p-8 lg:col-span-2">
+            <h2 class="display text-2xl text-heading">{{ __('Ties in the championships of an event') }}</h2>
+            <ul class="mt-4 list-disc space-y-3 pl-5 text-gray-700 marker:text-pitch-600">
+                <li>{{ __('Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.') }}</li>
+                <li>{{ __('If the first ones are still level, they play a tiebreak. It gives no points and its goals don\'t count in the table.') }}</li>
+                <li>{{ __('A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.') }}</li>
+                <li>{{ __('If it can\'t be played, the organiser draws lots, and everybody can see when it was done.') }}</li>
+            </ul>
+        </section>
+        <section class="card p-6 sm:p-8 lg:col-span-2">
             <h2 class="display text-2xl text-heading">{{ __('Merit of the players') }}</h2>
             <p class="mt-2 mb-3 text-gray-700">{{ __('Each player is ranked by what they do in the matches they take part in.') }}</p>
             @include('results.partials.merit')

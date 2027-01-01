@@ -8,6 +8,7 @@ use App\Models\GameEvent;
 use App\Models\Player;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
@@ -74,7 +75,7 @@ class LocaleTest extends TestCase
                 ->filter(fn ($i) => is_array($tokens[$i]) && in_array($tokens[$i][1], ['__', 'trans_choice'], true) && ($tokens[$i + 2][0] ?? null) === T_CONSTANT_ENCAPSED_STRING)
                 ->map(fn ($i) => stripslashes(substr($tokens[$i + 2][1], 1, -1)));
         })->reject(fn ($text) => str_starts_with($text, 'auth.'))
-            ->concat([...GameEvent::TYPES, ...array_values(GameEvent::ANNULMENTS), ...array_values(Game::SUSPENSIONS), ...array_values(Game::FORFEITS)])
+            ->concat([...GameEvent::TYPES, ...array_values(GameEvent::ANNULMENTS), ...array_values(Game::SUSPENSIONS), ...array_values(Game::FORFEITS), ...array_values(Title::CRITERIA)])
             ->concat(array_map(fn ($position) => str_replace('_', ' ', $position), Player::POSITIONS))
             ->unique();
         $this->assertContains('Log in', $used);

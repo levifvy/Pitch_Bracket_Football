@@ -7,7 +7,7 @@ $editable = Gate::allows('save-result', $game);
 // Until the match finishes, the figures are those of its log
 $goals = collect([$game->team1_id, $game->team2_id])->mapWithKeys(fn ($id) => [$id => $game->isPlayed() ? $game->goalsOf($id) : $tally['teams'][$id]['goals']]);
 // Changes with the clock and the log, so that open pages know when to update
-$version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, $game->events->map->only('id', 'annulled_at'), $game->forfeit_team_id, $goals]));
+$version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, $game->events->map->only('id', 'annulled_at'), $game->forfeit_team_id, $game->penalties1, $game->penalties2, $goals]));
 @endphp
 
 @section('content')
@@ -53,12 +53,21 @@ $version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, 
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team2->name }}</h2>
                 </div>
             </div>
+            @if ($game->hasPenalties())
+                <p class="mt-6 text-center text-lg font-semibold">{{ __('Penalties: :score. :team wins.', ['score' => "{$game->penalties1}–{$game->penalties2}", 'team' => $game->winnerId() === $game->team1_id ? $game->team1->name : $game->team2->name]) }}</p>
+            @elseif ($game->is_tiebreak && ! $game->winnerId())
+                <p class="mt-6 text-center text-brand-100">{{ __('Tiebreak') }}. {{ $game->extra_time ? __('If it ends in a draw, there is extra time and then penalties.') : __('If it ends in a draw, there are penalties.') }}</p>
+            @endif
             @if ($game->forfeit_team_id)
                 <p class="mt-6 text-center text-brand-100">{{ __('Match awarded: :team loses.', ['team' => $game->forfeitTeam->name]) }} {{ __('Reason: :reason.', ['reason' => __(App\Models\Game::FORFEITS[$game->forfeit_reason])]) }}</p>
             @endif
         </section>
 
         <div data-live="clock">@include('games.partials.clock')</div>
+
+        @if ($game->needsPenalties())
+            @include('games.partials.penalties')
+        @endif
 
         @include('games.partials.log')
 

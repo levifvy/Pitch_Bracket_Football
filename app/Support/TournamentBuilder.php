@@ -248,6 +248,23 @@ class TournamentBuilder
         $this->insertGames($category, $teams, $rounds, fn ($i) => $start->copy()->addWeeks($i));
     }
 
+    /** Level teams are drawn in pairs at random. If they are an odd number, one goes through without playing */
+    public function addTiebreak(Category $category, Collection $teams, Carbon $date, bool $extraTime): void
+    {
+        $round = (int) $category->games()->max('round') + 1;
+        foreach ($teams->shuffle()->chunk(2)->map->values()->filter(fn ($pair) => count($pair) === 2) as [$home, $away]) {
+            Game::forceCreate([
+                'category_id' => $category->id,
+                'team1_id' => $home->id,
+                'team2_id' => $away->id,
+                'round' => $round,
+                'game_date' => $date,
+                'is_tiebreak' => true,
+                'extra_time' => $extraTime,
+            ]);
+        }
+    }
+
     /** @param  callable(int): Carbon  $date  The day of each round, counting from 0 */
     private function insertGames(Category $category, Collection $teams, array $rounds, callable $date, int $first = 1): void
     {

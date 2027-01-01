@@ -53,14 +53,21 @@ class Result extends Model
     }
 
     /**
-     * What counts for the totals of a team: everything but the championships it entered from another
-     * category. Without a home, the query must be part of one of teams.
+     * What counts for the totals of a team: everything but tiebreaks and the championships it entered from
+     * another category. Without a home, the query must be part of one of teams.
      */
     public function scopeCounted(Builder $query, ?int $home = null): void
     {
-        $query->where(fn ($query) => $query
+        $query->withoutTiebreaks()->where(fn ($query) => $query
             ->whereIn('results.category_id', Category::outsideEvents()->select('id'))
             ->when($home, fn ($query) => $query->orWhere('results.category_id', $home), fn ($query) => $query->orWhereColumn('results.category_id', 'teams.category_id')));
+    }
+
+    /** Tiebreaks decide a title, but add nothing to any table */
+    public function scopeWithoutTiebreaks(Builder $query): void
+    {
+        $query->where(fn ($query) => $query->whereNull('results.game_id')
+            ->orWhereNotIn('results.game_id', Game::where('is_tiebreak', true)->select('id')));
     }
 
     /** What each team adds up to in these results */
