@@ -94,6 +94,18 @@ return [
 
     'locale' => 'en',
 
+    // Languages that can be chosen in the page. Their texts are in lang/
+    'locales' => [
+        'en' => 'English',
+        'fr' => 'Français',
+        'de' => 'Deutsch',
+        'es' => 'Español',
+        'ca' => 'Català',
+        'ko' => '한국어',
+        'zh_CN' => '简体中文',
+        'ja' => '日本語',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Fallback Locale

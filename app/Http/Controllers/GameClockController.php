@@ -16,7 +16,7 @@ class GameClockController extends Controller
 
         // Nothing changes if somebody else has just done the same
         return redirect()->route('games.show', $game)->with(...$game->moveClock($action)
-            ? ['success', ['start' => 'The match has started.', 'pause' => 'The clock is paused.', 'resume' => 'The match goes on.', 'finish' => 'The match has finished and its result is saved.', 'reset' => 'The clock is back to zero.'][$action]]
-            : ['info', 'The clock had already changed. This is how it is now.']);
+            ? ['success', ['start' => __('The match has started.'), 'pause' => __('The clock is paused.'), 'resume' => __('The match goes on.'), 'finish' => __('The match has finished and its result is saved.'), 'reset' => __('The clock is back to zero.')][$action]]
+            : ['info', __('The clock had already changed. This is how it is now.')]);
     }
 }

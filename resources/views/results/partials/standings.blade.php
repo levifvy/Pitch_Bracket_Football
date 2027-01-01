@@ -4,16 +4,16 @@
         <thead>
             <tr>
                 <th scope="col" class="num w-12">#</th>
-                <th scope="col">Team</th>
-                <th scope="col" class="num"><abbr title="Games played" class="no-underline">P</abbr></th>
-                <th scope="col" class="num max-md:hidden"><abbr title="Won" class="no-underline">W</abbr></th>
-                <th scope="col" class="num max-md:hidden"><abbr title="Drawn" class="no-underline">D</abbr></th>
-                <th scope="col" class="num max-md:hidden"><abbr title="Lost" class="no-underline">L</abbr></th>
-                <th scope="col" class="num max-sm:hidden">Goals</th>
-                <th scope="col" class="num max-md:hidden"><abbr title="Goals against" class="no-underline">Against</abbr></th>
-                <th scope="col" class="num max-lg:hidden"><abbr title="Fouls committed" class="no-underline">Fouls</abbr></th>
-                <th scope="col" class="num max-sm:hidden">Cards</th>
-                <th scope="col" class="num">Score</th>
+                <th scope="col">{{ __('Team') }}</th>
+                <th scope="col" class="num"><abbr title="{{ __('Games played') }}" class="no-underline">P</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="{{ __('Won') }}" class="no-underline">W</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="{{ __('Drawn') }}" class="no-underline">D</abbr></th>
+                <th scope="col" class="num max-md:hidden"><abbr title="{{ __('Lost') }}" class="no-underline">L</abbr></th>
+                <th scope="col" class="num max-sm:hidden">{{ __('Goals') }}</th>
+                <th scope="col" class="num max-md:hidden"><abbr title="{{ __('Goals against') }}" class="no-underline">{{ __('Against') }}</abbr></th>
+                <th scope="col" class="num max-lg:hidden"><abbr title="{{ __('Fouls committed') }}" class="no-underline">{{ __('Fouls') }}</abbr></th>
+                <th scope="col" class="num max-sm:hidden">{{ __('Cards') }}</th>
+                <th scope="col" class="num">{{ __('Score') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -27,8 +27,8 @@
                                 <span class="block font-semibold text-gray-900">{{ $team->name }}</span>
                                 <span class="block text-xs text-gray-600">{{ $team->category->name }}</span>
                                 {{-- What the hidden columns say --}}
-                                <span class="mt-0.5 block text-xs text-gray-600 md:hidden">{{ $team->wins }} W, {{ $team->draws }} D, {{ $team->losses }} L<span class="sm:hidden">, {{ $team->goals }} {{ Str::plural('goal', $team->goals) }}</span>, {{ $team->goals_against ?? '–' }} against</span>
-                                <span class="mt-0.5 block text-xs text-gray-600 lg:hidden">{{ $team->fouls_commited }} {{ Str::plural('foul', $team->fouls_commited) }}<span class="ml-3 sm:hidden"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></span></span>
+                                <span class="mt-0.5 block text-xs text-gray-600 md:hidden">{{ __(':wins W, :draws D, :losses L', ['wins' => $team->wins, 'draws' => $team->draws, 'losses' => $team->losses]) }}<span class="sm:hidden">, {{ trans_choice(':count goal|:count goals', $team->goals) }}</span>, {{ __(':goals against', ['goals' => $team->goals_against ?? '–']) }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-600 lg:hidden">{{ trans_choice(':count foul|:count fouls', $team->fouls_commited) }}<span class="ml-3 sm:hidden"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></span></span>
                             </span>
                         </a>
                     </td>

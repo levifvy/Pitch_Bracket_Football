@@ -114,7 +114,7 @@ class ResultController extends Controller
         $data = $this->validated($request);
         $result = DB::transaction(fn () => Result::create($data));
 
-        return redirect()->route('results.show', $result)->with('success', 'Result created successfully.');
+        return redirect()->route('results.show', $result)->with('success', __('Result created successfully.'));
     }
 
     public function show(Result $result)
@@ -139,7 +139,7 @@ class ResultController extends Controller
         $data = $this->validated($request, $result);
         DB::transaction(fn () => $result->update($data));
 
-        return redirect()->route('results.show', $result)->with('success', 'Result updated successfully.');
+        return redirect()->route('results.show', $result)->with('success', __('Result updated successfully.'));
     }
 
     public function delete(Result $result)
@@ -158,14 +158,14 @@ class ResultController extends Controller
 
         DB::transaction(fn () => $result->delete());
 
-        return redirect()->route('results.list')->with('success', 'Result deleted successfully.');
+        return redirect()->route('results.list')->with('success', __('Result deleted successfully.'));
     }
 
     /** The two results of a game change together, from the page of the game */
     private function toGame(Result $result)
     {
         return $result->game_id
-            ? redirect()->route('games.show', $result->game_id)->with('info', 'This result belongs to a game. Change or delete it here.')
+            ? redirect()->route('games.show', $result->game_id)->with('info', __('This result belongs to a game. Change or delete it here.'))
             : null;
     }
 
@@ -192,6 +192,6 @@ class ResultController extends Controller
             'fouls_received' => $number,
             'red_cards' => $number,
             'yellow_cards' => $number,
-        ], ['category_id.in' => 'Choose one of the categories you organise.']);
+        ], ['category_id.in' => __('Choose one of the categories you organise.')]);
     }
 }

@@ -51,7 +51,7 @@ class GameController extends Controller
     {
         $game = Game::create($this->validated($request));
 
-        return redirect()->route('games.show', $game)->with('success', 'Game created successfully.');
+        return redirect()->route('games.show', $game)->with('success', __('Game created successfully.'));
     }
 
     public function show(Game $game)
@@ -84,26 +84,26 @@ class GameController extends Controller
         $game->fill($this->validated($request, $game));
 
         if ($game->isPlayed() && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
-            throw ValidationException::withMessages(['category_id' => 'This game already has a result. Delete the result before changing its category or teams.']);
+            throw ValidationException::withMessages(['category_id' => __('This game already has a result. Delete the result before changing its category or teams.')]);
         }
         if ($game->isDirty(['category_id', 'team1_id', 'team2_id']) && ($game->started_at || $game->events()->exists())) {
-            throw ValidationException::withMessages(['category_id' => 'This match has already started, so its category and teams can\'t change.']);
+            throw ValidationException::withMessages(['category_id' => __('This match has already started, so its category and teams can\'t change.')]);
         }
         if ($game->isDirty('game_date') && $game->started_at) {
-            throw ValidationException::withMessages(['game_date' => 'This match has already started, so its date can\'t change.']);
+            throw ValidationException::withMessages(['game_date' => __('This match has already started, so its date can\'t change.')]);
         }
         // Without a clock, the minute of each event is counted from this date
         $events = $game->events()->pluck('happened_at');
         if ($events->isNotEmpty() && ($game->game_date->gt($events->first()) || $game->game_date->copy()->addHours(Game::MAX_HOURS)->lt($events->last()))) {
-            throw ValidationException::withMessages(['game_date' => 'The events in the match log must happen within the ' . Game::MAX_HOURS . ' hours after the kick-off.']);
+            throw ValidationException::withMessages(['game_date' => __('The events in the match log must happen within the :hours hours after the kick-off.', ['hours' => Game::MAX_HOURS])]);
         }
         if ($game->isPlayed() && ! $game->hasStarted()) {
-            throw ValidationException::withMessages(['game_date' => 'This game already has a result, so it can\'t be moved to the future.']);
+            throw ValidationException::withMessages(['game_date' => __('This game already has a result, so it can\'t be moved to the future.')]);
         }
 
         $game->save();
 
-        return redirect()->route('games.show', $game)->with('success', 'Game updated successfully.');
+        return redirect()->route('games.show', $game)->with('success', __('Game updated successfully.'));
     }
 
     public function destroy(Game $game)
@@ -111,7 +111,7 @@ class GameController extends Controller
         Gate::authorize('manage', $game);
         DB::transaction(fn () => $game->delete());
 
-        return redirect()->route('games.index')->with('success', 'Game deleted successfully.');
+        return redirect()->route('games.index')->with('success', __('Game deleted successfully.'));
     }
 
     private function options(Request $request): array
@@ -132,10 +132,10 @@ class GameController extends Controller
             'game_date' => 'required|date|after:2000-01-01|before:2100-01-01',
             'venue' => 'nullable|string|max:255',
         ], [
-            'category_id.in' => 'Choose a category that you organise or that has no organiser.',
-            'team1_id.in' => 'The local team must belong to the category.',
-            'team2_id.in' => 'The visiting team must belong to the category.',
-            'team2_id.different' => 'A team can\'t play against itself.',
+            'category_id.in' => __('Choose a category that you organise or that has no organiser.'),
+            'team1_id.in' => __('The local team must belong to the category.'),
+            'team2_id.in' => __('The visiting team must belong to the category.'),
+            'team2_id.different' => __('A team can\'t play against itself.'),
         ]);
 
         $date = Carbon::parse($data['game_date']);
@@ -146,7 +146,7 @@ class GameController extends Controller
             ->where(fn ($query) => $query->whereIn('team1_id', $teams)->orWhereIn('team2_id', $teams))
             ->exists();
         if ($clash) {
-            throw ValidationException::withMessages(['game_date' => 'One of the teams has another game less than ' . self::HOURS_BETWEEN_GAMES . ' hours apart.']);
+            throw ValidationException::withMessages(['game_date' => __('One of the teams has another game less than :hours hours apart.', ['hours' => self::HOURS_BETWEEN_GAMES])]);
         }
 
         return $data;

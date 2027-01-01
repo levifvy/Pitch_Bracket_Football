@@ -15,7 +15,7 @@ class GameResultController extends Controller
     {
         Gate::authorize('save-result', $game);
         if (! $game->isPlayed()) {
-            return redirect()->route('games.show', $game)->with('error', 'Finish the match before saying who played.');
+            return redirect()->route('games.show', $game)->with('error', __('Finish the match before saying who played.'));
         }
 
         $data = $request->validate([
@@ -23,12 +23,12 @@ class GameResultController extends Controller
             'players.*' => 'array',
             'players.*.played' => 'nullable|boolean',
             'players.*.rating' => 'nullable|integer|between:1,10',
-        ], [], ['players.*.rating' => "player's rating"]);
+        ], [], ['players.*.rating' => __('player\'s rating')]);
         $marked = collect($data['players'] ?? [])->filter(fn ($row) => array_filter($row));
 
         $teams = $game->teamsOfPlayers($marked->keys()->all());
         if ($marked->keys()->contains(fn ($id) => ! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true))) {
-            throw ValidationException::withMessages(['players' => 'One of the players doesn\'t belong to these teams.']);
+            throw ValidationException::withMessages(['players' => __('One of the players doesn\'t belong to these teams.')]);
         }
 
         // Whoever did something in the match took part, even if nobody marks them
@@ -41,7 +41,7 @@ class GameResultController extends Controller
         $figures = fn ($teamId) => $game->results->firstWhere('team_id', $teamId)->only(PlayerStat::STATS);
         $game->recordResult($figures($game->team1_id), $figures($game->team2_id), $players->all());
 
-        return redirect()->route('games.show', $game)->with('success', 'Players saved successfully.');
+        return redirect()->route('games.show', $game)->with('success', __('Players saved successfully.'));
     }
 
     public function destroy(Game $game)
@@ -49,6 +49,6 @@ class GameResultController extends Controller
         Gate::authorize('manage', $game);
         $game->clearResult();
 
-        return redirect()->route('games.show', $game)->with('success', 'Result deleted successfully.');
+        return redirect()->route('games.show', $game)->with('success', __('Result deleted successfully.'));
     }
 }

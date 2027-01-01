@@ -6,7 +6,7 @@
         <div class="flex items-center justify-between py-2.5">
             <dt class="flex items-center gap-2 text-gray-700">
                 @if (str_ends_with($event, 'card'))<span @class(['booking', 'bg-red-600' => $event === 'Red card', 'bg-yellow-400' => $event === 'Yellow card'])></span>@endif
-                {{ $event }}
+                {{ __($event) }}
             </dt>
             <dd @class(['display text-xl tabular-nums', 'text-success' => $points[0] === '+', 'text-danger' => str_starts_with($points, '−'), 'text-gray-600' => $points === '0'])>{{ $points }}</dd>
         </div>

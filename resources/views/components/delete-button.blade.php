@@ -1,5 +1,6 @@
-@props(['action', 'message', 'label' => 'Delete', 'icon' => false])
+@props(['action', 'message', 'label' => null, 'icon' => false])
 
+@php($label ??= __('Delete'))
 <form action="{{ $action }}" method="POST" data-confirm="{{ $message }}">
     @csrf
     @method('DELETE')

@@ -1,9 +1,9 @@
 @extends('layouts.plantilla')
 
-@section('title', 'Explore')
+@section('title', __('Explore'))
 
 @section('content')
-    <x-page-header title="Explore" :description="'Everything you can do in ' . config('app.name') . '.'" />
+    <x-page-header :title="__('Explore')" :description="__('Everything you can do in :app.', ['app' => config('app.name')])" />
 
     @php
     $cards = [
@@ -22,8 +22,8 @@
                 <a href="{{ route($route) }}" class="card group block h-full overflow-hidden card-link">
                     <img src="{{ asset("img/$image") }}" alt="" class="aspect-video w-full object-cover" loading="lazy">
                     <div class="p-5">
-                        <h2 class="display text-2xl text-heading group-hover:text-accent">{{ $title }}</h2>
-                        <p class="mt-1 text-gray-600">{{ $text }}</p>
+                        <h2 class="display text-2xl text-heading group-hover:text-accent">{{ __($title) }}</h2>
+                        <p class="mt-1 text-gray-600">{{ __($text) }}</p>
                     </div>
                 </a>
             </li>

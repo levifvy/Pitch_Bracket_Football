@@ -10,7 +10,7 @@
                 </span>
                 <span class="text-right">
                     <span class="display block text-2xl leading-none text-heading tabular-nums">{{ $team->score }}</span>
-                    <span class="text-xs text-gray-600">points</span>
+                    <span class="text-xs text-gray-600">{{ __('points') }}</span>
                 </span>
             </a>
         </li>

@@ -1,4 +1,4 @@
-<x-guest-layout title="Create your account">
+<x-guest-layout :title="__('Create your account')">
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -44,5 +44,5 @@
         </div>
     </form>
 
-    <p class="mt-6 text-center text-sm text-gray-600">Already registered? <a href="{{ route('login') }}" class="link">Log in</a></p>
+    <p class="mt-6 text-center text-sm text-gray-600">{{ __('Already registered?') }} <a href="{{ route('login') }}" class="link">{{ __('Log in') }}</a></p>
 </x-guest-layout>

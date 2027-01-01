@@ -34,7 +34,7 @@ class PlayerController extends Controller
         $player = Player::create($this->validated($request));
         $player->saveImage($request);
 
-        return redirect()->route('players.show', $player)->with('success', 'Player created successfully.');
+        return redirect()->route('players.show', $player)->with('success', __('Player created successfully.'));
     }
 
     public function show(Player $player)
@@ -60,7 +60,7 @@ class PlayerController extends Controller
         $player->update($this->validated($request, $player));
         $player->saveImage($request);
 
-        return redirect()->route('players.show', $player)->with('success', 'Player updated successfully.');
+        return redirect()->route('players.show', $player)->with('success', __('Player updated successfully.'));
     }
 
     public function destroy(Player $player)
@@ -68,7 +68,7 @@ class PlayerController extends Controller
         Gate::authorize('manage', $player);
         $player->delete();
 
-        return redirect()->route('players.index')->with('success', 'Player deleted successfully.');
+        return redirect()->route('players.index')->with('success', __('Player deleted successfully.'));
     }
 
     private function teams(Request $request)
@@ -88,6 +88,6 @@ class PlayerController extends Controller
             'nif' => ['required', 'string', 'max:20', Rule::unique('players')->ignore($player)],
             'team_id' => ['required', Rule::in($this->teams($request)->modelKeys())],
             ...Player::imageRules(),
-        ], ['team_id.in' => 'Choose one of the teams you manage.']);
+        ], ['team_id.in' => __('Choose one of the teams you manage.')]);
     }
 }

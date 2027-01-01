@@ -9,9 +9,9 @@ $uneven = $overall && $teams->pluck('played')->unique()->count() > 1;
         <thead>
             <tr>
                 <th scope="col" class="num w-12">#</th>
-                <th scope="col">Team</th>
+                <th scope="col">{{ __('Team') }}</th>
                 @foreach ([['P', 'Games played', ''], ['W', 'Won', 'max-md:hidden'], ['D', 'Drawn', 'max-md:hidden'], ['L', 'Lost', 'max-md:hidden'], ['GF', 'Goals for', 'max-md:hidden'], ['GA', 'Goals against', 'max-md:hidden'], ['GD', 'Goal difference', 'max-sm:hidden'], ['Fouls', 'Fouls committed', 'max-lg:hidden'], ['Cards', 'Yellow and red cards', 'max-lg:hidden'], ...($uneven ? [['Avg', 'Points per game', 'max-sm:hidden']] : []), ['Pts', 'Points', '']] as [$label, $title, $class])
-                    <th scope="col" class="num {{ $class }}"><abbr title="{{ $title }}" class="no-underline">{{ $label }}</abbr></th>
+                    <th scope="col" class="num {{ $class }}"><abbr title="{{ __($title) }}" class="no-underline">{{ __($label) }}</abbr></th>
                 @endforeach
             </tr>
         </thead>
@@ -25,8 +25,8 @@ $uneven = $overall && $teams->pluck('played')->unique()->count() > 1;
                             <span class="min-w-0">
                                 <span class="block font-semibold text-gray-900">{{ $team->name }}</span>
                                 @if ($overall)<span class="block text-xs text-gray-600">{{ $names[$team->category_id] }}</span>@endif
-                                <span class="mt-0.5 block text-xs text-gray-600 md:hidden">{{ $team->wins }} W, {{ $team->draws }} D, {{ $team->losses }} L, goals {{ $team->goals }}–{{ $team->goals_against ?? 0 }}</span>
-                                <span class="mt-0.5 block text-xs text-gray-600 lg:hidden">{{ $team->fouls_commited }} {{ Str::plural('foul', $team->fouls_commited) }}<span class="ml-3"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></span></span>
+                                <span class="mt-0.5 block text-xs text-gray-600 md:hidden">{{ __(':wins W, :draws D, :losses L', ['wins' => $team->wins, 'draws' => $team->draws, 'losses' => $team->losses]) }}, {{ __('goals :for–:against', ['for' => $team->goals, 'against' => $team->goals_against ?? 0]) }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-600 lg:hidden">{{ trans_choice(':count foul|:count fouls', $team->fouls_commited) }}<span class="ml-3"><x-cards :yellow="$team->yellow_cards" :red="$team->red_cards" /></span></span>
                             </span>
                         </a>
                     </td>
@@ -46,4 +46,4 @@ $uneven = $overall && $teams->pluck('played')->unique()->count() > 1;
         </tbody>
     </table>
 </div>
-@if ($uneven)<p class="mt-3 text-sm text-gray-600">Not every team has played the same number of games, so this table is ordered by points per game.</p>@endif
+@if ($uneven)<p class="mt-3 text-sm text-gray-600">{{ __('Not every team has played the same number of games, so this table is ordered by points per game.') }}</p>@endif

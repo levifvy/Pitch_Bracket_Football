@@ -10,22 +10,22 @@ $empty = $canAdd ? collect([$game->team1, $game->team2])->filter(fn ($team) => $
 $moments = $game->events->map(fn ($event) => [$event->happened_at, $event]);
 if ($game->started_at) {
     // First, because something may happen in that same second
-    $moments->prepend([$game->started_at, 'Kick-off']);
+    $moments->prepend([$game->started_at, __('Kick-off')]);
     foreach ($game->pauses() as [$from, $to]) {
-        $moments->push([$from, 'Clock paused']);
+        $moments->push([$from, __('Clock paused')]);
         if ($to) {
-            $moments->push([$to, 'Play resumed']);
+            $moments->push([$to, __('Play resumed')]);
         }
     }
     if ($finished = $game->finishedAt()) {
-        $moments->push([$finished, 'Full time']);
+        $moments->push([$finished, __('Full time')]);
     }
 }
 $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values();
 @endphp
 
 <section id="match-log" class="card mt-6 scroll-mt-24 p-5 sm:p-6" aria-labelledby="match-log-title">
-    <h2 id="match-log-title" class="display text-2xl text-heading">Match log</h2>
+    <h2 id="match-log-title" class="display text-2xl text-heading">{{ __('Match log') }}</h2>
 
     @if ($message = session('event'))
         <p class="mt-3 rounded-lg bg-success-tint px-4 py-3 text-sm text-success" role="status">{{ $message }}</p>
@@ -38,33 +38,33 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
 
     @if ($late)
         <details class="mt-3" @if ($log->any() || $game->events->isNotEmpty()) open @endif>
-            <summary class="link cursor-pointer text-sm">Already played without the clock? Write it down here</summary>
+            <summary class="link cursor-pointer text-sm">{{ __('Already played without the clock? Write it down here') }}</summary>
     @endif
     @if ($canAdd)
         <form method="POST" action="{{ route('games.events.store', $game) }}" class="mt-4" data-leaves-result>
             @csrf
             <fieldset>
-                <legend class="label">What happened?</legend>
+                <legend class="label">{{ __('What happened?') }}</legend>
                 <div class="flex flex-wrap gap-2">
                     @foreach (App\Models\GameEvent::TYPES as $type => $label)
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-tint has-checked:border-accent has-checked:bg-tint has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
                             <input type="radio" name="type" value="{{ $type }}" class="sr-only" required @checked(old('type', 'goal') === $type)>
-                            <x-event-icon :type="$type" />{{ $label }}
+                            <x-event-icon :type="$type" />{{ __($label) }}
                         </label>
                     @endforeach
                 </div>
             </fieldset>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
                 <div>
-                    <label for="event-who" class="label">Who</label>
+                    <label for="event-who" class="label">{{ __('Who') }}</label>
                     <select id="event-who" name="who" class="input" required>
-                        <option value="">Choose a player</option>
+                        <option value="">{{ __('Choose a player') }}</option>
                         @foreach ([$game->team1, $game->team2] as $team)
                             <optgroup label="{{ $team->name }}">
                                 @forelse ($squads[$team->id] as $player)
                                     <option value="{{ $team->id }}-{{ $player->id }}" @selected(old('who') === "$team->id-$player->id")>{{ $player->full_name }}</option>
                                 @empty
-                                    <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>{{ $team->name }} (no players yet)</option>
+                                    <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>{{ $team->name }} ({{ __('no players yet') }})</option>
                                 @endforelse
                             </optgroup>
                         @endforeach
@@ -72,19 +72,19 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                 </div>
                 @if ($live)
                     <div data-live="minute">
-                        <p class="label">Time</p>
-                        <p class="flex min-h-11 items-center gap-2 text-gray-700 tabular-nums" x-data="matchClock({{ $game->playedSeconds() }}, @js(! $game->isPaused()))"><span class="display text-2xl text-heading" x-text="`${minute}'`"></span><span class="text-sm">The exact time is saved for you.</span></p>
+                        <p class="label">{{ __('Time') }}</p>
+                        <p class="flex min-h-11 items-center gap-2 text-gray-700 tabular-nums" x-data="matchClock({{ $game->playedSeconds() }}, @js(! $game->isPaused()))"><span class="display text-2xl text-heading" x-text="`${minute}'`"></span><span class="text-sm">{{ __('The exact time is saved for you.') }}</span></p>
                     </div>
                 @else
                     <div>
-                        <label for="event-minute" class="label">Minute</label>
+                        <label for="event-minute" class="label">{{ __('Minute') }}</label>
                         <input type="number" id="event-minute" name="minute" min="1" max="{{ App\Models\Game::MAX_HOURS * 60 }}" inputmode="numeric" class="input" required value="{{ old('minute') }}">
                     </div>
                 @endif
-                <button type="submit" class="btn btn-primary min-h-11 px-8 max-lg:w-full sm:max-lg:col-span-2 lg:mt-6.5 lg:self-start">Save</button>
+                <button type="submit" class="btn btn-primary min-h-11 px-8 max-lg:w-full sm:max-lg:col-span-2 lg:mt-6.5 lg:self-start">{{ __('Save') }}</button>
             </div>
             @if ($empty->isNotEmpty())
-                <p class="mt-3 text-sm text-gray-600">{{ $empty->pluck('name')->join(' and ') }} {{ $empty->count() === 1 ? 'has' : 'have' }} no players yet. <a href="{{ route('players.create') }}" class="link">Add players</a> to say who it was.</p>
+                <p class="mt-3 text-sm text-gray-600">{{ trans_choice(':teams has no players yet.|:teams have no players yet.', $empty->count(), ['teams' => $empty->pluck('name')->join(' ' . __('and') . ' ')]) }} {!! __(':link to say who it was.', ['link' => '<a href="' . route('players.create') . '" class="link">' . e(__('Add players')) . '</a>']) !!}</p>
             @endif
         </form>
     @endif
@@ -92,7 +92,7 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
         </details>
     @endif
     @if ($editable && ! $canAdd)
-        <p class="mt-2 text-gray-600">Start the match to write down who scores, commits a foul or gets a card, and when.</p>
+        <p class="mt-2 text-gray-600">{{ __('Start the match to write down who scores, commits a foul or gets a card, and when.') }}</p>
     @endif
 
     <div data-live="log">
@@ -102,23 +102,23 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                 <li class="flex items-center gap-3 py-3">
                     @if (is_string($event))
                         <span class="w-10 shrink-0"></span>
-                        <span class="min-w-0 flex-1 text-sm text-gray-600">{{ $event }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->format('j M Y, H:i:s') }}</time></span>
+                        <span class="min-w-0 flex-1 text-sm text-gray-600">{{ $event }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->translatedFormat(__('j M Y, H:i:s')) }}</time></span>
                     @else
                         <span class="display w-10 shrink-0 text-right text-lg text-heading tabular-nums">{{ $game->minuteOf($event) }}'</span>
                         <x-event-icon :type="$event->type" />
                         <span class="min-w-0 flex-1">
-                            <span class="block font-medium">{{ $event->label() }}, @if ($event->player)<a href="{{ route('players.show', $event->player) }}" class="link">{{ $event->player->full_name }}</a>@else unknown player @endif</span>
-                            <span class="block text-sm text-gray-600">{{ $event->team->name }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->format('j M Y, H:i:s') }}</time></span>
+                            <span class="block font-medium">{{ $event->label() }}, @if ($event->player)<a href="{{ route('players.show', $event->player) }}" class="link">{{ $event->player->full_name }}</a>@else {{ __('unknown player') }} @endif</span>
+                            <span class="block text-sm text-gray-600">{{ $event->team->name }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->translatedFormat(__('j M Y, H:i:s')) }}</time></span>
                         </span>
                         @if ($editable)
-                            <x-delete-button :action="route('games.events.destroy', [$game, $event])" message="{{ $event->label() }} of {{ $event->player?->full_name ?? 'an unknown player' }} will be deleted from the log{{ $game->isPlayed() ? ', and the result will be updated' : '' }}." icon />
+                            <x-delete-button :action="route('games.events.destroy', [$game, $event])" :message="__($game->isPlayed() ? ':event of :player will be deleted from the log, and the result will be updated.' : ':event of :player will be deleted from the log.', ['event' => $event->label(), 'player' => $event->player?->full_name ?? __('unknown player')])" icon />
                         @endif
                     @endif
                 </li>
             @endforeach
         </ol>
     @elseif (! $editable || $canAdd)
-        <p class="mt-4 text-gray-600">Nothing has been written down yet.</p>
+        <p class="mt-4 text-gray-600">{{ __('Nothing has been written down yet.') }}</p>
     @endif
     </div>
 </section>

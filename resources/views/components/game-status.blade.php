@@ -7,4 +7,4 @@
     'bg-danger-tint text-danger' => $status === 'pending',
     'bg-brand-700 text-white' => $status === 'live',
     'bg-gray-100 text-gray-700' => $status === 'upcoming',
-])>{{ ['played' => 'Played', 'live' => 'In progress', 'pending' => 'Result pending', 'upcoming' => 'Upcoming'][$status] }}</span>
+])>{{ ['played' => __('Played (match)'), 'live' => __('In progress'), 'pending' => __('Result pending'), 'upcoming' => __('Upcoming')][$status] }}</span>
