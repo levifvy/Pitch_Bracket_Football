@@ -7,4 +7,4 @@
         <option value="{{ $category->id }}" @selected(old('category_id', $team?->category_id) == $category->id)>{{ $category->name }}</option>
     @endforeach
 </x-field>
-<x-field name="description" :label="__('Description')" type="textarea" :value="$team?->description" required minlength="10" maxlength="2000" :hint="__('At least 10 characters.')" />
+<x-field name="description" :label="__('Description')" type="textarea" :value="$team?->description" :required="! $team?->category->tournament_id" :placeholder="$team?->about()" minlength="10" maxlength="2000" :hint="__('At least 10 characters.')" />

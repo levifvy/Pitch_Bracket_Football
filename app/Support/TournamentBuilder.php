@@ -101,7 +101,7 @@ class TournamentBuilder
         ])->save();
 
         $teams = collect($settings['teams'])->map(function ($name) use ($category, $tournament) {
-            $team = new Team(['name' => $name, 'category_id' => $category->id, 'description' => __('Fictional team of :event.', ['event' => $tournament->name])]);
+            $team = new Team(['name' => $name, 'category_id' => $category->id]);
             $team->forceFill(['user_id' => $tournament->user_id, 'strength' => random_int(35, 65)])->save();
 
             return $team;

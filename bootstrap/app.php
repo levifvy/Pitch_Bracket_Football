@@ -16,8 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // The limit is defined in AppServiceProvider
         $middleware->throttleApi();
 
-        // Global and with a plain cookie, so error pages outside the routes are translated too
-        $middleware->append(SetLocale::class);
+        // First of all and with a plain cookie, so the errors of any other middleware are translated too
+        $middleware->prepend(SetLocale::class);
         $middleware->encryptCookies(except: ['locale']);
 
         // Which proxies are trusted depends on the configuration, which isn't loaded yet: see AppServiceProvider

@@ -56,6 +56,14 @@ class Team extends Model
         return 'slug';
     }
 
+    /** Teams invented for an event have no description of their own, so it's written in the visitor's language */
+    public function about(): ?string
+    {
+        $event = $this->category?->tournament;
+
+        return $this->description ?: ($event ? __('Fictional team of :event.', ['event' => $event->name]) : null);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

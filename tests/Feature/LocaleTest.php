@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\GameEvent;
 use App\Models\Player;
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -85,6 +87,10 @@ class LocaleTest extends TestCase
         foreach (array_diff(array_keys(config('app.locales')), ['en']) as $locale) {
             $texts = File::json(lang_path("$locale.json"));
             $this->assertSame([], $used->diff(array_keys($texts))->values()->all(), "Missing in $locale.json");
+            // Only single words that are the same in both languages may stay as they are
+            $same = collect($texts)->filter(fn ($translation, $text) => $translation === $text)->keys();
+            $this->assertLessThan(count($texts) / 10, $same->count(), "$locale.json isn't translated");
+            $this->assertSame([], $same->filter(fn ($text) => preg_match_all('/\pL{2,}/u', preg_replace('/:\w+/', '', $text)) > 1)->values()->all(), "Still in English in $locale.json");
             foreach ($texts as $text => $translation) {
                 $this->assertNotSame('', $translation, "$locale: $text");
                 // Dates are written with letters after a colon too, but they aren't names
@@ -93,6 +99,44 @@ class LocaleTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_errors_before_the_routes_are_translated(): void
+    {
+        $this->withUnencryptedCookie('locale', 'es');
+        // In memory, because the usual file would stop the real application too
+        config(['app.maintenance' => ['driver' => 'cache', 'store' => 'array']]);
+        $this->app->maintenanceMode()->activate(['status' => 503]);
+
+        $this->get('/rules')->assertServiceUnavailable()->assertSee('<html lang="es">', false)->assertSee('Volver al inicio');
+    }
+
+    public function test_month_names_and_account_emails_are_translated(): void
+    {
+        $user = User::factory()->create();
+        $this->withUnencryptedCookie('locale', 'es')->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+        $this->assertSame('Restablece tu contraseña', Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getSubject());
+
+        $category = (new Category(['name' => 'Senior']))->forceFill(['user_id' => $user->id, 'created_at' => '2026-01-15 12:00:00']);
+        $category->save();
+        $this->actingAs($user)->get(route('categories.show', $category))->assertOk()->assertSee('15 ene')->assertDontSee('15 Jan');
+    }
+
+    public function test_invented_teams_are_described_in_the_language_of_the_visitor(): void
+    {
+        $this->actingAs(User::factory()->create())->withUnencryptedCookie('locale', 'fr');
+        $this->post(route('events.store'), ['name' => 'Copa', 'championships' => [['name' => 'Liga', 'players_per_team' => 5, 'legs' => 1, 'teams' => "Uno\r\nDos\r\nTres\r\nCuatro\r\nCinco\r\nSeis"]]])->assertSessionHasNoErrors();
+        $team = Team::firstWhere('name', 'Uno');
+        $this->assertNull($team->description);
+        $this->get(route('teams.show', $team))->assertSee('Équipe fictive de Copa.');
+
+        $this->withUnencryptedCookie('locale', 'es');
+        $this->get(route('teams.show', $team))->assertSee('Equipo ficticio de Copa.');
+        $data = ['name' => 'Uno', 'category_id' => $team->category_id];
+        $this->get(route('teams.edit', $team))->assertOk()->assertSee('placeholder="Equipo ficticio de Copa."', false);
+        $this->put(route('teams.update', $team), [...$data, 'description' => ''])->assertSessionHasNoErrors();
+        $this->put(route('teams.update', $team), [...$data, 'description' => 'Escrita a mano'])->assertSessionHasNoErrors();
+        $this->get(route('teams.show', $team))->assertSee('Escrita a mano')->assertDontSee('Equipo ficticio');
     }
 
     public function test_texts_with_numbers_dates_and_names_are_translated(): void

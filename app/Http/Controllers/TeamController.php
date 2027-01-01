@@ -121,7 +121,7 @@ class TeamController extends Controller
         return $request->validate([
             'category_id' => ['required', 'integer', Rule::in($this->categories($team)->modelKeys())],
             'name' => ['required', 'string', 'max:50', Rule::unique('teams')->ignore($team)],
-            'description' => 'required|string|min:10|max:2000',
+            'description' => [$team?->category->tournament_id ? 'nullable' : 'required', 'string', 'min:10', 'max:2000'],
             ...Team::imageRules(),
         ], attributes: ['name' => __('team name'), 'category_id' => __('category')]);
     }

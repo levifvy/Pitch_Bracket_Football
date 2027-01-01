@@ -20,7 +20,7 @@
         </div>
         <div class="card p-6">
             <h2 class="display text-2xl text-heading">{{ __('About the team') }}</h2>
-            <p class="mt-2 max-w-prose text-gray-700">{{ $team->description ?: __('This team has no description yet.') }}</p>
+            <p class="mt-2 max-w-prose text-gray-700">{{ $team->about() ?? __('This team has no description yet.') }}</p>
         </div>
     </div>
 
