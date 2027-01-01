@@ -13,6 +13,9 @@ $version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, 
 @section('content')
     <x-page-header :title="__('Match')" :description="$game->category->name . ', ' . $game->game_date->translatedFormat(__('D j M Y, H:i')) . ($game->venue ? ', ' . $game->venue : '')" :back="route('games.index')" :back-label="__('Games')">
         <x-game-status :game="$game" />
+        @if ($editable)
+            <a href="{{ App\Support\Scoreboard::url($game) }}" target="_blank" class="btn btn-secondary">{{ __('Public screen') }}</a>
+        @endif
         @can('manage', $game)
             <a href="{{ route('games.edit', $game) }}" class="btn btn-secondary">{{ __('Edit game') }}</a>
             @if ($game->isPlayed())

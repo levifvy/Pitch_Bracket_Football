@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "Els equips amb els mateixos punts s'ordenen per diferència de gols, gols marcats, partits entre ells i menys targetes.",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "Si els primers continuen igualats, juguen un desempat. No dona punts i els seus gols no compten a la taula.",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "Un desempat que acaba en empat es decideix per penals, després d'una pròrroga si l'organitzador la va triar.",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Si no es pot jugar, l'organitzador fa un sorteig, i tothom pot veure quan es va fer."
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Si no es pot jugar, l'organitzador fa un sorteig, i tothom pot veure quan es va fer.",
+    "Public screen": "Pantalla per al públic",
+    "Full screen": "Pantalla completa",
+    "No connection. Trying again…": "Sense connexió. Tornant-ho a provar…"
 }

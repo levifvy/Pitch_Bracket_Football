@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "Punktgleiche Mannschaften werden nach Tordifferenz, erzielten Toren, direktem Vergleich und weniger Karten geordnet.",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "Sind die Ersten immer noch gleichauf, gibt es ein Entscheidungsspiel. Es bringt keine Punkte, und seine Tore zählen nicht für die Tabelle.",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "Ein unentschiedenes Entscheidungsspiel geht ins Elfmeterschießen, nach einer Verlängerung, falls sie vorgesehen ist.",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Kann es nicht stattfinden, entscheidet das Los, und alle können sehen, wann ausgelost wurde."
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Kann es nicht stattfinden, entscheidet das Los, und alle können sehen, wann ausgelost wurde.",
+    "Public screen": "Anzeige für das Publikum",
+    "Full screen": "Vollbild",
+    "No connection. Trying again…": "Keine Verbindung. Neuer Versuch…"
 }

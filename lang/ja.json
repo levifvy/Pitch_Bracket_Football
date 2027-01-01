@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "勝ち点が同じチームは、得失点差、総得点、直接対決、カードの少なさの順で順位を決めます。",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "首位のチームがなお並んでいる場合はプレーオフを行います。勝ち点はなく、得点も順位表に数えません。",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "プレーオフが引き分けならPK戦になります。主催者が選んだ場合は、先に延長戦を行います。",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "試合ができない場合は主催者が抽選し、その日時は誰でも確認できます。"
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "試合ができない場合は主催者が抽選し、その日時は誰でも確認できます。",
+    "Public screen": "観客用画面",
+    "Full screen": "全画面表示",
+    "No connection. Trying again…": "接続がありません。再試行しています…"
 }

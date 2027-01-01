@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "Los equipos con los mismos puntos se ordenan por diferencia de goles, goles marcados, partidos entre ellos y menos tarjetas.",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "Si los primeros siguen igualados, juegan un desempate. No da puntos y sus goles no cuentan en la tabla.",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "Un desempate que acaba en empate se decide por penaltis, después de una prórroga si el organizador la eligió.",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Si no se puede jugar, el organizador hace un sorteo, y todos pueden ver cuándo se hizo."
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "Si no se puede jugar, el organizador hace un sorteo, y todos pueden ver cuándo se hizo.",
+    "Public screen": "Pantalla para el público",
+    "Full screen": "Pantalla completa",
+    "No connection. Trying again…": "Sin conexión. Intentándolo de nuevo…"
 }

@@ -32,6 +32,7 @@ La interfaz está en inglés.
 - **Resultados:** clasificación general, por categoría, por equipo y por jugador, de la liga o del evento que se elija.
 - **Eventos:** campeonatos con equipos de la aplicación o ficticios, partidos simulados y clasificación general y por campeonato. Puede haber varios a la vez, y un mismo equipo puede jugar en todos.
 - **Desempates:** partido de desempate con prórroga opcional y penaltis, o sorteo, cuando un campeonato acaba igualado.
+- **Pantalla para el público:** marcador a pantalla completa para un monitor, con el tiempo, los jugadores en el campo y avisos de goles, faltas y tarjetas.
 - **Registro del partido:** quién marcó, cometió cada falta o recibió cada tarjeta, con fecha, hora y minuto.
 - **Incidencias:** goles y tarjetas anulados, penaltis, lesiones, expulsión del cuerpo técnico, partidos suspendidos e incomparecencias.
 - **Méritos de los jugadores:** clasificación por puntos de mérito, con filtros por categoría y posición.
@@ -161,6 +162,15 @@ En la página del partido, el botón principal cambia según el momento: **Start
 - Al terminar, en **Players** se marca quién jugó y su valoración.
 - Un gol en propia puerta suma al rival y no cuenta como gol del jugador.
 - Un jugador puede recibir hasta dos amarillas y una roja, y no puede tener sucesos posteriores a su expulsión.
+
+### Pantalla para el público
+
+**Public screen**, en la página del partido, abre en otra pestaña un marcador pensado para verse de lejos. Llévala al monitor y pulsa **Full screen**, que aparece al mover el ratón.
+
+- Muestra los equipos, el marcador, el tiempo jugado, el estado del partido y cuántos jugadores quedan en cada equipo. Se actualiza sola cada dos segundos.
+- Cada gol, falta, tarjeta o anulación aparece unos segundos en la parte inferior, con su autor, su equipo y el minuto.
+- Los jugadores son los del formato del campeonato, u 11 si la categoría no lo indica, menos los expulsados. La expulsión del cuerpo técnico no resta.
+- El monitor puede estar en otro equipo: basta con abrir allí el mismo enlace, sin iniciar sesión. Quien tenga el enlace ve los nombres de los jugadores que aparezcan en él. Solo lo ve en la página quien puede guardar el resultado.
 
 ### Incidencias
 
