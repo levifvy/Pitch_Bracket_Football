@@ -1,15 +1,15 @@
 @extends('layouts.plantilla')
 
 @section('content')
-    @include('results.partials.header', ['title' => 'Results by team', 'description' => 'What each team did in every match, newest first.'])
+    @include('results.partials.header', ['title' => __('Results by team'), 'description' => __('What each team did in every match, newest first.')])
 
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <x-filters class="mb-0 grow">
             @if ($event)<input type="hidden" name="event" value="{{ $event->id }}">@endif
-            <x-filter-select name="team" label="Team" all="All teams" :options="$teams->pluck('name', 'id')" />
+            <x-filter-select name="team" :label="__('Team')" :all="__('All teams')" :options="$teams->pluck('name', 'id')" />
         </x-filters>
         @if (! $event && auth()->check())
-            <a href="{{ route('results.create') }}" class="btn btn-secondary"><x-icon name="plus" class="size-4" />Manual result</a>
+            <a href="{{ route('results.create') }}" class="btn btn-secondary"><x-icon name="plus" class="size-4" />{{ __('Manual result') }}</a>
         @endif
     </div>
 
@@ -18,21 +18,21 @@
     @endif
 
     @if ($results->isEmpty())
-        <x-empty-state title="There are no results yet." />
+        <x-empty-state :title="__('There are no results yet.')" />
     @else
         <div class="card relative overflow-x-auto">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th scope="col">Team</th>
-                        <th scope="col" class="max-md:hidden">Rival</th>
-                        <th scope="col" class="max-sm:hidden">Result</th>
-                        <th scope="col" class="num">Goals</th>
-                        <th scope="col" class="num"><abbr title="Goals against" class="no-underline">Against</abbr></th>
-                        <th scope="col" class="num max-lg:hidden"><abbr title="Fouls committed" class="no-underline">Fouls</abbr></th>
-                        <th scope="col" class="num max-sm:hidden">Cards</th>
-                        <th scope="col" class="num">Score</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
+                        <th scope="col">{{ __('Team') }}</th>
+                        <th scope="col" class="max-md:hidden">{{ __('Rival') }}</th>
+                        <th scope="col" class="max-sm:hidden">{{ __('Result') }}</th>
+                        <th scope="col" class="num">{{ __('Goals') }}</th>
+                        <th scope="col" class="num"><abbr title="{{ __('Goals against') }}" class="no-underline">{{ __('Against') }}</abbr></th>
+                        <th scope="col" class="num max-lg:hidden"><abbr title="{{ __('Fouls committed') }}" class="no-underline">{{ __('Fouls') }}</abbr></th>
+                        <th scope="col" class="num max-sm:hidden">{{ __('Cards') }}</th>
+                        <th scope="col" class="num">{{ __('Score') }}</th>
+                        <th scope="col"><span class="sr-only">{{ __('Actions') }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,14 +41,14 @@
                             <td>
                                 <a href="{{ route('results.show', $result) }}" class="block">
                                     <span class="block font-semibold text-gray-900">{{ $result->team->name }}</span>
-                                    <span class="block text-xs text-gray-600">{{ $names[$result->category_id] ?? $result->category->name }}@if ($result->rival())<span class="md:hidden">, vs {{ $result->rival()->name }}</span>@endif</span>
+                                    <span class="block text-xs text-gray-600">{{ $names[$result->category_id] ?? $result->category->name }}@if ($result->rival())<span class="md:hidden">, {{ __('vs :team', ['team' => $result->rival()->name]) }}</span>@endif</span>
                                 </a>
                             </td>
                             <td class="max-md:hidden">
                                 @if ($rival = $result->rival())
-                                    {{ $rival->name }}<span class="block text-xs text-gray-600">{{ $result->game->game_date->format('j M Y') }}</span>
+                                    {{ $rival->name }}<span class="block text-xs text-gray-600">{{ $result->game->game_date->translatedFormat(__('j M Y')) }}</span>
                                 @else
-                                    <span class="text-gray-600">{{ $result->carried_over ? 'Previous totals' : 'Manual result' }}</span>
+                                    <span class="text-gray-600">{{ $result->carried_over ? __('Previous totals') : __('Manual result') }}</span>
                                 @endif
                             </td>
                             <td class="max-sm:hidden">{{ $result->outcome() ?? '–' }}</td>
@@ -60,9 +60,9 @@
                             <td>
                                 @can('manage', $result)
                                     <div class="flex justify-end">
-                                        <a href="{{ $result->game_id ? route('games.show', $result->game_id) : route('results.edit', $result) }}" class="btn-icon" title="Edit" aria-label="Edit result"><x-icon name="pencil" /></a>
+                                        <a href="{{ $result->game_id ? route('games.show', $result->game_id) : route('results.edit', $result) }}" class="btn-icon" title="{{ __('Edit') }}" aria-label="{{ __('Edit result') }}"><x-icon name="pencil" /></a>
                                         @unless ($result->game_id)
-                                            <a href="{{ route('results.delete', $result) }}" class="btn-icon btn-icon-danger" title="Delete" aria-label="Delete result"><x-icon name="trash" /></a>
+                                            <a href="{{ route('results.delete', $result) }}" class="btn-icon btn-icon-danger" title="{{ __('Delete') }}" aria-label="{{ __('Delete result') }}"><x-icon name="trash" /></a>
                                         @endunless
                                     </div>
                                 @endcan

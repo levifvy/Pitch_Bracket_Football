@@ -24,9 +24,9 @@ class GameEventController extends Controller
             // During the match the time is always the real one
             'minute' => $game->isLive() ? 'exclude' : 'required|integer|between:1,' . Game::MAX_HOURS * 60,
         ], [
-            'type.required' => 'Choose what happened.',
-            'who.required' => 'Choose who it was.',
-            'minute.required' => 'Say in which minute it happened: the match isn\'t in progress.',
+            'type.required' => __('Choose what happened.'),
+            'who.required' => __('Choose who it was.'),
+            'minute.required' => __('Say in which minute it happened: the match isn\'t in progress.'),
         ]);
         [$teamId, $playerId] = array_map(intval(...), explode('-', $data['who']));
         $event = new GameEvent([
@@ -43,9 +43,9 @@ class GameEventController extends Controller
             $game->events()->save($event);
         });
 
-        $message = $event->label() . ' added.';
+        $message = __(':event added.', ['event' => $event->label()]);
         if ($event->type === 'yellow_card' && $event->player_id && $game->events()->where(['type' => 'yellow_card', 'player_id' => $event->player_id])->count() === 2) {
-            $message .= ' It\'s the second one for ' . $event->player->full_name . ', so add the red card too.';
+            $message .= ' ' . __('It\'s the second one for :player, so add the red card too.', ['player' => $event->player->full_name]);
         }
 
         return $this->back($game, $message);
@@ -56,7 +56,7 @@ class GameEventController extends Controller
         Gate::authorize('save-result', $game);
         $game->changeEvents(fn () => $event->delete());
 
-        return $this->back($game, $event->label() . ' deleted.');
+        return $this->back($game, __(':event deleted.', ['event' => $event->label()]));
     }
 
     /** Whoever is sent off can do nothing else, so a red card goes at the end of its minute */
@@ -81,37 +81,37 @@ class GameEventController extends Controller
     {
         if (! in_array($event->team_id, [$game->team1_id, $game->team2_id], true)
             || ($event->player_id && ($game->teamsOfPlayers([$event->player_id])[$event->player_id] ?? null) !== $event->team_id)) {
-            return ['who' => 'Choose a player of one of the two teams.'];
+            return ['who' => __('Choose a player of one of the two teams.')];
         }
 
         if (! $event->player_id && Player::where('team_id', $event->team_id)->exists()) {
-            return ['who' => 'Choose the player who did it.'];
+            return ['who' => __('Choose the player who did it.')];
         }
 
         $time = $event->happened_at;
         if (! $game->started_at && ! $game->hasStarted()) {
-            return ['minute' => 'Start the match before adding what happens in it.'];
+            return ['minute' => __('Start the match before adding what happens in it.')];
         }
         if ($time->isFuture()) {
-            return ['minute' => 'It can\'t have happened in the future.'];
+            return ['minute' => __('It can\'t have happened in the future.')];
         }
         if ($game->finishedAt()?->lt($time)) {
-            return ['minute' => 'The match finished in minute ' . (intdiv($game->playedSeconds(), 60) + 1) . '.'];
+            return ['minute' => __('The match finished in minute :minute.', ['minute' => intdiv($game->playedSeconds(), 60) + 1])];
         }
 
         if ($event->player_id) {
             $own = $game->events()->where('player_id', $event->player_id)->get();
             $limit = ['yellow_card' => 2, 'red_card' => 1][$event->type] ?? 99;
             if ($own->where('type', $event->type)->count() >= $limit) {
-                return ['type' => $event->player->full_name . ' can\'t have more than ' . $limit . ' of these in a match.'];
+                return ['type' => __(':player can\'t have more than :count of these in a match.', ['player' => $event->player->full_name, 'count' => $limit])];
             }
 
             $sentOff = $own->firstWhere('type', 'red_card')?->happened_at;
             if ($sentOff && $time->gt($sentOff)) {
-                return ['who' => $event->player->full_name . ' had already been sent off by then.'];
+                return ['who' => __(':player had already been sent off by then.', ['player' => $event->player->full_name])];
             }
             if ($event->type === 'red_card' && $own->contains(fn ($other) => $other->happened_at->gt($time))) {
-                return ['minute' => $event->player->full_name . ' has later events in this match, so they can\'t have been sent off by then.'];
+                return ['minute' => __(':player has later events in this match, so they can\'t have been sent off by then.', ['player' => $event->player->full_name])];
             }
         }
 

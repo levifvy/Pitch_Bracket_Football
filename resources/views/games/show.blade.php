@@ -1,6 +1,6 @@
 @extends('layouts.plantilla')
 
-@section('title', $game->team1->name . ' vs ' . $game->team2->name)
+@section('title', __(':team1 vs :team2', ['team1' => $game->team1->name, 'team2' => $game->team2->name]))
 
 @php
 $editable = Gate::allows('save-result', $game);
@@ -11,12 +11,12 @@ $version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, 
 @endphp
 
 @section('content')
-    <x-page-header title="Match" :description="$game->category->name . ', ' . $game->game_date->format('D j M Y, H:i') . ($game->venue ? ', ' . $game->venue : '')" :back="route('games.index')" back-label="Games">
+    <x-page-header :title="__('Match')" :description="$game->category->name . ', ' . $game->game_date->translatedFormat(__('D j M Y, H:i')) . ($game->venue ? ', ' . $game->venue : '')" :back="route('games.index')" :back-label="__('Games')">
         <x-game-status :game="$game" />
         @can('manage', $game)
-            <a href="{{ route('games.edit', $game) }}" class="btn btn-secondary">Edit game</a>
+            <a href="{{ route('games.edit', $game) }}" class="btn btn-secondary">{{ __('Edit game') }}</a>
             @if ($game->isPlayed())
-                <x-delete-button :action="route('games.result.destroy', $game)" message="The result will be deleted and both teams will lose its points. The game stays." label="Delete result" />
+                <x-delete-button :action="route('games.result.destroy', $game)" :message="__('The result will be deleted and both teams will lose its points. The game stays.')" :label="__('Delete result')" />
             @endif
         @endcan
     </x-page-header>
@@ -30,18 +30,18 @@ $version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, 
     {{-- Never hide the form without saying why --}}
     @if (! $editable)
         <div class="card mb-6 p-5" role="note">
-            <p class="font-semibold">You can't save the result of this game</p>
-            <p class="mt-1 text-sm text-gray-600">Only the organiser of the category {{ $game->category->name }} or an administrator can do it.</p>
+            <p class="font-semibold">{{ __('You can\'t save the result of this game') }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ __('Only the organiser of the category :category or an administrator can do it.', ['category' => $game->category->name]) }}</p>
         </div>
     @elseif (! $game->hasStarted())
         <div class="card mb-6 p-5" role="note">
-            <p class="font-semibold">This game is scheduled for {{ $game->game_date->format('D j M Y, H:i') }}</p>
-            <p class="mt-1 text-sm text-gray-600">If you start it now, its date will change to the current one.</p>
+            <p class="font-semibold">{{ __('This game is scheduled for :date', ['date' => $game->game_date->translatedFormat(__('D j M Y, H:i'))]) }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ __('If you start it now, its date will change to the current one.') }}</p>
         </div>
     @endif
 
     <div id="match" data-version="{{ $version }}" data-status="{{ $game->status() }}" @if ($game->isLive()) data-follow @endif>
-        <section class="hero-panel px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="Scoreboard" data-live="score">
+        <section class="hero-panel px-4 py-8 text-white sm:px-8 sm:py-10" aria-label="{{ __('Scoreboard') }}" data-live="score">
             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center sm:gap-8">
                 <div class="min-w-0">
                     <x-crest :team="$game->team1" size="size-14 text-xl sm:size-20 sm:text-3xl" class="ring-2 ring-white/20" />

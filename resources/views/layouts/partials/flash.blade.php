@@ -8,7 +8,7 @@
         <div class="flex items-center gap-3 rounded-lg border border-success/40 bg-success-tint py-2 pr-2 pl-4 text-sm font-medium text-success" role="status">
             <x-icon name="check" />
             <p class="flex-1">{{ Str::ucfirst($flash) }}</p>
-            <button type="button" class="inline-flex size-9 items-center justify-center rounded-lg hover:bg-black/5" @click="show = false" aria-label="Dismiss"><x-icon name="close" class="size-4" /></button>
+            <button type="button" class="inline-flex size-9 items-center justify-center rounded-lg hover:bg-black/5" @click="show = false" aria-label="{{ __('Dismiss') }}"><x-icon name="close" class="size-4" /></button>
         </div>
     </div>
 @endif

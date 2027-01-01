@@ -101,7 +101,7 @@ document.addEventListener('submit', (event) => {
     pendingForm = form;
     dialog.querySelector('[data-confirm-message]').textContent = form.dataset.confirm;
     const accept = dialog.querySelector('[data-confirm-accept]');
-    accept.textContent = form.dataset.confirmLabel ?? 'Delete';
+    accept.textContent = form.dataset.confirmLabel ?? dialog.dataset.delete;
     accept.classList.toggle('btn-danger', !form.dataset.confirmLabel);
     accept.classList.toggle('btn-primary', !!form.dataset.confirmLabel);
     dialog.showModal();
@@ -118,8 +118,8 @@ dialog?.querySelector('[data-confirm-accept]').addEventListener('click', () => {
 // that is being written
 document.querySelector('[data-result-form]')?.addEventListener('input', () => {
     document.querySelectorAll('[data-leaves-result]').forEach((form) => {
-        form.dataset.confirm = "The changes you've made to the players below aren't saved and will be lost.";
-        form.dataset.confirmLabel = 'Continue';
+        form.dataset.confirm = dialog.dataset.lost;
+        form.dataset.confirmLabel = dialog.dataset.continue;
     });
 }, { once: true });
 
@@ -201,7 +201,7 @@ document.querySelectorAll('[data-image-field]').forEach((field) => {
         } catch {
             input.value = '';
             show(current);
-            error.textContent = "This file can't be read as a picture. Choose a JPG, PNG or WebP.";
+            error.textContent = error.dataset.message;
             error.classList.remove('hidden');
         } finally {
             buttons.forEach((button) => (button.disabled = false));

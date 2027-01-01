@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
     <main>
         <p class="code">@yield('code')</p>
         <h1>@yield('message')</h1>
-        <a href="/">Back to home</a>
+        <a href="/">{{ __('Back to home') }}</a>
     </main>
 </body>
 </html>

@@ -40,7 +40,7 @@ class TeamController extends Controller
         $data = $this->validated($request);
         $championship = $request->validate(
             ['championship_id' => ['nullable', Rule::in(Category::openToTeams($request->user())->pluck('id'))]],
-            ['championship_id.in' => 'Choose a championship that you organise and that has room for another team.'],
+            ['championship_id.in' => __('Choose a championship that you organise and that has room for another team.')],
         )['championship_id'] ?? null;
 
         $team = DB::transaction(function () use ($request, $data, $championship, $builder) {
@@ -53,7 +53,7 @@ class TeamController extends Controller
         });
         $team->saveImage($request);
 
-        return redirect()->route('teams.show', $team)->with('success', 'Team created successfully.');
+        return redirect()->route('teams.show', $team)->with('success', __('Team created successfully.'));
     }
 
     public function show(Request $request, string $slug)
@@ -82,7 +82,7 @@ class TeamController extends Controller
         $team->fill($this->validated($request, $team));
 
         if ($team->isDirty('category_id') && $team->games()->where('category_id', $team->getOriginal('category_id'))->exists()) {
-            throw ValidationException::withMessages(['category_id' => 'This team has games in its category, so it can\'t change to another one.']);
+            throw ValidationException::withMessages(['category_id' => __('This team has games in its category, so it can\'t change to another one.')]);
         }
 
         // The slug doesn't change, so links to the team keep working
@@ -93,7 +93,7 @@ class TeamController extends Controller
         });
         $team->saveImage($request);
 
-        return redirect()->route('teams.show', $team)->with('success', 'Team updated successfully.');
+        return redirect()->route('teams.show', $team)->with('success', __('Team updated successfully.'));
     }
 
     public function destroy(Team $team)
@@ -102,12 +102,12 @@ class TeamController extends Controller
 
         // Deleting a team deletes its games, which belong to the organiser and change the rivals' scores
         if (Team::playForOthers([$team->id], auth()->user())) {
-            return back()->with('error', 'This team has games that somebody else organises, so only an administrator can delete it.');
+            return back()->with('error', __('This team has games that somebody else organises, so only an administrator can delete it.'));
         }
 
         DB::transaction(fn () => $team->delete());
 
-        return redirect()->route('teams.index')->with('success', 'Team deleted successfully.');
+        return redirect()->route('teams.index')->with('success', __('Team deleted successfully.'));
     }
 
     /** Championships have their own way in, so only the one that the team already has as its category is listed */
@@ -121,8 +121,8 @@ class TeamController extends Controller
         return $request->validate([
             'category_id' => ['required', 'integer', Rule::in($this->categories($team)->modelKeys())],
             'name' => ['required', 'string', 'max:50', Rule::unique('teams')->ignore($team)],
-            'description' => 'required|string|min:10|max:2000',
+            'description' => [$team?->category->tournament_id ? 'nullable' : 'required', 'string', 'min:10', 'max:2000'],
             ...Team::imageRules(),
-        ], attributes: ['name' => 'team name', 'category_id' => 'category']);
+        ], attributes: ['name' => __('team name'), 'category_id' => __('category')]);
     }
 }

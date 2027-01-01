@@ -84,6 +84,12 @@ class Player extends Model
 
     protected function positionName(): Attribute
     {
-        return Attribute::get(fn () => str_replace('_', ' ', $this->position));
+        return Attribute::get(fn () => self::positionLabel($this->position));
+    }
+
+    /** The position as it is shown, in the language of the page */
+    public static function positionLabel(string $position): string
+    {
+        return __(str_replace('_', ' ', $position));
     }
 }

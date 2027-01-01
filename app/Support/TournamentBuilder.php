@@ -101,7 +101,7 @@ class TournamentBuilder
         ])->save();
 
         $teams = collect($settings['teams'])->map(function ($name) use ($category, $tournament) {
-            $team = new Team(['name' => $name, 'category_id' => $category->id, 'description' => "Fictional team of $tournament->name."]);
+            $team = new Team(['name' => $name, 'category_id' => $category->id]);
             $team->forceFill(['user_id' => $tournament->user_id, 'strength' => random_int(35, 65)])->save();
 
             return $team;
@@ -170,8 +170,8 @@ class TournamentBuilder
     /** @param  bool  $deleted  Whether removeTeam() will delete the team */
     public static function removalWarning(Category $category, Team $team, bool $deleted): string
     {
-        return "$team->name will leave $category->name, and its matches there will be deleted."
-            . ($deleted ? ' It was created for this championship, so the team and its players will be deleted too.' : '');
+        return __(':team will leave :championship, and its matches there will be deleted.', ['team' => $team->name, 'championship' => $category->name])
+            . ($deleted ? ' ' . __('It was created for this championship, so the team and its players will be deleted too.') : '');
     }
 
     /** Whether the calendar is still as it was made: nothing played, started, changed or added by hand */

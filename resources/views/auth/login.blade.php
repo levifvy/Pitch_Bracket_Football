@@ -1,4 +1,4 @@
-<x-guest-layout title="Log in">
+<x-guest-layout :title="__('Log in')">
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
@@ -40,5 +40,5 @@
         @endif
     </form>
 
-    <p class="mt-6 text-center text-sm text-gray-600">New here? <a href="{{ route('register') }}" class="link">Create an account</a></p>
+    <p class="mt-6 text-center text-sm text-gray-600">{{ __('New here?') }} <a href="{{ route('register') }}" class="link">{{ __('Create an account') }}</a></p>
 </x-guest-layout>

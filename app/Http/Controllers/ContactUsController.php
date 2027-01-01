@@ -23,6 +23,6 @@ class ContactUsController extends Controller
     $email = new ContactUsMailable($request->all());
     Mail::to('levifv.barcelona@gmail.com')->send($email);
 
-    return redirect()->route('contactUs.index')->with('info','message sent');
+    return redirect()->route('contactUs.index')->with('info',__('Message sent'));
     }
 }

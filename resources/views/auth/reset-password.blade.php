@@ -1,4 +1,4 @@
-<x-guest-layout title="Choose a new password">
+<x-guest-layout :title="__('Choose a new password')">
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 

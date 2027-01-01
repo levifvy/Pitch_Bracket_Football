@@ -1,9 +1,9 @@
-@props(['title', 'description' => null, 'back' => null, 'backLabel' => 'Back'])
+@props(['title', 'description' => null, 'back' => null, 'backLabel' => null])
 
 <div class="mb-8">
     @if ($back)
         <a href="{{ $back }}" class="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-accent">
-            <x-icon name="arrow-left" class="size-4" />{{ $backLabel }}
+            <x-icon name="arrow-left" class="size-4" />{{ $backLabel ?? __('Back') }}
         </a>
     @endif
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

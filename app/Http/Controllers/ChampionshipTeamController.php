@@ -27,15 +27,15 @@ class ChampionshipTeamController extends Controller
             'team_ids.*' => 'integer|exists:teams,id',
         ])['team_ids'] ?? []);
 
-        return $ids ? $this->enter($category, $ids, $builder, $back) : $back->with('error', 'Choose at least one team to add.');
+        return $ids ? $this->enter($category, $ids, $builder, $back) : $back->with('error', __('Choose at least one team to add.'));
     }
 
     /** From the page of the team: it enters one championship */
     public function enterTeam(Request $request, Team $team, TournamentBuilder $builder)
     {
         $id = $request->validate(['championship_id' => ['required', Rule::in(Category::openToTeams($request->user())->pluck('id'))]], [
-            'championship_id.required' => 'Choose a championship.',
-            'championship_id.in' => 'Choose a championship that you organise and that has room for another team.',
+            'championship_id.required' => __('Choose a championship.'),
+            'championship_id.in' => __('Choose a championship that you organise and that has room for another team.'),
         ])['championship_id'];
 
         return $this->enter(Category::find($id), [$team->id], $builder, redirect()->route('teams.show', $team));
@@ -52,16 +52,16 @@ class ChampionshipTeamController extends Controller
             $started = $team->games()->where('category_id', $category->id)
                 ->where(fn ($query) => $query->whereNotNull('played_at')->orWhereNotNull('started_at')->orWhereHas('events'))->exists();
             if ($started || $team->results()->where('category_id', $category->id)->exists()) {
-                return "$team->name has already played in this championship. Delete its results first.";
+                return __(':name has already played in this championship. Delete its results first.', ['name' => $team->name]);
             }
             if ($category->entrants()->count() <= 2) {
-                return 'A championship needs at least two teams.';
+                return __('A championship needs at least two teams.');
             }
             $builder->removeTeam($category, $team);
         });
 
         return redirect()->to(route('events.show', $category->tournament_id) . "#championship-$category->id")
-            ->with(...$error ? ['error', $error] : ['success', "$team->name is no longer in $category->name."]);
+            ->with(...$error ? ['error', $error] : ['success', __(':team is no longer in :championship.', ['team' => $team->name, 'championship' => $category->name])]);
     }
 
     private function enter(Category $category, array $ids, TournamentBuilder $builder, RedirectResponse $back): RedirectResponse
@@ -70,14 +70,14 @@ class ChampionshipTeamController extends Controller
             Category::whereKey($category->id)->lockForUpdate()->first();
             $teams = Team::whereKey($ids)->whereDoesntHave('championships', fn ($query) => $query->whereKey($category->id))->get();
             if ($teams->isEmpty()) {
-                return ['error', 'Already in this championship.'];
+                return ['error', __('Already in this championship.')];
             }
             if ($category->entrants()->count() + $teams->count() > TournamentBuilder::MAX_TEAMS) {
-                return ['error', 'A championship can have up to ' . TournamentBuilder::MAX_TEAMS . ' teams.'];
+                return ['error', __('A championship can have up to :count teams.', ['count' => TournamentBuilder::MAX_TEAMS])];
             }
             $builder->addTeams($category, $teams);
 
-            return ['success', $teams->pluck('name')->join(', ', ' and ') . " added to $category->name. The calendar has their matches."];
+            return ['success', __(':teams added to :championship. The calendar has their matches.', ['teams' => $teams->pluck('name')->join(', ', ' ' . __('and') . ' '), 'championship' => $category->name])];
         });
 
         return $back->with(...$result);

@@ -1,23 +1,23 @@
 @extends('layouts.plantilla')
 
-@section('title', 'Contact')
+@section('title', __('Contact'))
 
 @section('content')
-    <x-page-header title="Contact us" description="Questions about the league, or looking for a team? Leave us your message." />
+    <x-page-header :title="__('Contact us')" :description="__('Questions about the league, or looking for a team? Leave us your message.')" />
 
     <div class="grid gap-8 lg:grid-cols-2">
         <form action="{{ route('contactUs.store') }}" method="POST" class="card space-y-5 p-6 sm:p-8">
             @csrf
-            <x-field name="name" label="Full name" required autocomplete="name" />
-            <x-field name="email" label="Email address" type="email" required autocomplete="email" />
-            <x-field name="subject" label="Subject" required />
-            <x-field name="message" label="Message" type="textarea" required />
-            <button type="submit" class="btn btn-primary w-full sm:w-auto">Send message</button>
+            <x-field name="name" :label="__('Full name')" required autocomplete="name" />
+            <x-field name="email" :label="__('Email address')" type="email" required autocomplete="email" />
+            <x-field name="subject" :label="__('Subject')" required />
+            <x-field name="message" :label="__('Message')" type="textarea" required />
+            <button type="submit" class="btn btn-primary w-full sm:w-auto">{{ __('Send message') }}</button>
         </form>
 
         <section class="card flex flex-col overflow-hidden">
             <div class="p-6">
-                <h2 class="display text-2xl text-heading">Find our office</h2>
+                <h2 class="display text-2xl text-heading">{{ __('Find our office') }}</h2>
                 <p class="mt-1 text-gray-700">Instituto público Puig Castellar, Santa Coloma de Gramenet, Barcelona</p>
             </div>
             {{-- isolate keeps Leaflet's layers under the sticky header --}}

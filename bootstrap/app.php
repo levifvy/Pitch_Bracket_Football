@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // The limit is defined in AppServiceProvider
         $middleware->throttleApi();
+
+        // First of all and with a plain cookie, so the errors of any other middleware are translated too
+        $middleware->prepend(SetLocale::class);
+        $middleware->encryptCookies(except: ['locale']);
 
         // Which proxies are trusted depends on the configuration, which isn't loaded yet: see AppServiceProvider
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR |

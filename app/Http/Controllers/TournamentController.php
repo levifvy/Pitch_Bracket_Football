@@ -71,7 +71,7 @@ class TournamentController extends Controller
             return $tournament;
         });
 
-        return redirect()->route('events.show', $tournament)->with('success', 'Event created successfully.');
+        return redirect()->route('events.show', $tournament)->with('success', __('Event created successfully.'));
     }
 
     public function show(Tournament $tournament)
@@ -103,7 +103,7 @@ class TournamentController extends Controller
             $tournament->update($data);
         });
 
-        return redirect()->route('events.show', $tournament)->with('success', 'Event updated successfully.');
+        return redirect()->route('events.show', $tournament)->with('success', __('Event updated successfully.'));
     }
 
     public function edit(Tournament $tournament)
@@ -118,7 +118,7 @@ class TournamentController extends Controller
         Gate::authorize('manage', $tournament);
         DB::transaction(fn () => $tournament->delete());
 
-        return redirect()->route('events.index')->with('success', 'Event deleted successfully.');
+        return redirect()->route('events.index')->with('success', __('Event deleted successfully.'));
     }
 
     public function createChampionship(Tournament $tournament)
@@ -137,13 +137,13 @@ class TournamentController extends Controller
             ...$this->championshipRules(''),
         ], attributes: $this->championshipNames(''));
         if ($tournament->categories->count() >= self::MAX_CHAMPIONSHIPS) {
-            throw ValidationException::withMessages(['name' => 'An event can have up to ' . self::MAX_CHAMPIONSHIPS . ' championships.']);
+            throw ValidationException::withMessages(['name' => __('An event can have up to :count championships.', ['count' => self::MAX_CHAMPIONSHIPS])]);
         }
         [$settings] = $this->checkChampionships([$data], fn ($i, $field) => $field, $tournament);
 
         DB::transaction(fn () => $builder->addChampionship($tournament, $settings, $this->start($data)));
 
-        return redirect()->route('events.show', $tournament)->with('success', 'Championship added successfully.');
+        return redirect()->route('events.show', $tournament)->with('success', __('Championship added successfully.'));
     }
 
     /** Plays the next round, or everything that is left */
@@ -154,8 +154,8 @@ class TournamentController extends Controller
         $count = $simulator->play($tournament, $all);
 
         return redirect()->route('events.show', $tournament)->with(...$count
-            ? ['success', $count . ($count === 1 ? ' match' : ' matches') . ' simulated.']
-            : ['info', 'There are no matches to simulate. Only those whose date has passed can be.']);
+            ? ['success', trans_choice(':count match simulated.|:count matches simulated.', $count)]
+            : ['info', __('There are no matches to simulate. Only those whose date has passed can be.')]);
     }
 
     /** Deletes every result of the event, but not its teams or its calendar */
@@ -164,7 +164,7 @@ class TournamentController extends Controller
         Gate::authorize('manage', $tournament);
         $simulator->reset($tournament);
 
-        return redirect()->route('events.show', $tournament)->with('success', 'The results were deleted. You can simulate the event again.');
+        return redirect()->route('events.show', $tournament)->with('success', __('The results were deleted. You can simulate the event again.'));
     }
 
     private function start(array $data): ?Carbon
@@ -188,7 +188,7 @@ class TournamentController extends Controller
 
     private function championshipNames(string $prefix): array
     {
-        return ["{$prefix}name" => 'name', "{$prefix}players_per_team" => 'players per team', "{$prefix}legs" => 'format', "{$prefix}age_from" => 'youngest age', "{$prefix}age_to" => 'oldest age', "{$prefix}teams" => 'teams'];
+        return ["{$prefix}name" => __('name'), "{$prefix}players_per_team" => __('players per team'), "{$prefix}legs" => __('format'), "{$prefix}age_from" => __('youngest age'), "{$prefix}age_to" => __('oldest age'), "{$prefix}teams" => __('teams')];
     }
 
     /** Turns the text with one new team per line into a list, and checks that no name is repeated */
@@ -201,7 +201,7 @@ class TournamentController extends Controller
         foreach ($championships as $i => $settings) {
             $key = TournamentBuilder::key($settings['name']);
             if (isset($names[$key])) {
-                $errors[$field($i, 'name')] = 'Each championship of the event needs its own name.';
+                $errors[$field($i, 'name')] = __('Each championship of the event needs its own name.');
             }
             $names[$key] = true;
 
@@ -209,13 +209,13 @@ class TournamentController extends Controller
             $ids = array_values(array_unique(array_map(intval(...), $settings['team_ids'] ?? [])));
             $count = count($teams) + count($ids);
             $error = match (true) {
-                $count < TournamentBuilder::MIN_TEAMS, $count > TournamentBuilder::MAX_TEAMS => 'Choose or write between ' . TournamentBuilder::MIN_TEAMS . ' and ' . TournamentBuilder::MAX_TEAMS . " teams. There are $count.",
-                max([0, ...array_map(mb_strlen(...), $teams)]) > 50 => 'The name of a team can have up to 50 characters.',
+                $count < TournamentBuilder::MIN_TEAMS, $count > TournamentBuilder::MAX_TEAMS => __('Choose or write between :min and :max teams. There are :count.', ['min' => TournamentBuilder::MIN_TEAMS, 'max' => TournamentBuilder::MAX_TEAMS, 'count' => $count]),
+                max([0, ...array_map(mb_strlen(...), $teams)]) > 50 => __('The name of a team can have up to 50 characters.'),
                 default => null,
             };
             foreach ($teams as $team) {
                 if (isset($used[TournamentBuilder::key($team)])) {
-                    $error ??= "There is already a team called $team. Pick it from your teams or choose another name.";
+                    $error ??= __('There is already a team called :name. Pick it from your teams or choose another name.', ['name' => $team]);
                 }
                 $used[TournamentBuilder::key($team)] = true;
             }
@@ -224,7 +224,7 @@ class TournamentController extends Controller
             }
             $ages = [(int) ($settings['age_from'] ?? TournamentBuilder::AGES[0]), (int) ($settings['age_to'] ?? TournamentBuilder::AGES[1])];
             if ($ages[0] > $ages[1]) {
-                $errors[$field($i, 'age_to')] = 'The oldest age can\'t be below the youngest one.';
+                $errors[$field($i, 'age_to')] = __('The oldest age can\'t be below the youngest one.');
             }
             $championships[$i]['ages'] = $ages;
             $championships[$i]['teams'] = $teams;

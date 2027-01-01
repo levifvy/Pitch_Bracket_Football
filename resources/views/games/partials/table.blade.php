@@ -3,22 +3,22 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th scope="col" class="max-md:hidden">Date</th>
-                <th scope="col">Match</th>
-                <th scope="col" class="text-center">Score</th>
-                <th scope="col" class="max-lg:hidden">Venue</th>
-                <th scope="col" class="max-sm:hidden">Status</th>
-                @if ($actions ?? false)<th scope="col"><span class="sr-only">Actions</span></th>@endif
+                <th scope="col" class="max-md:hidden">{{ __('Date') }}</th>
+                <th scope="col">{{ __('Match') }}</th>
+                <th scope="col" class="text-center">{{ __('Score (match)') }}</th>
+                <th scope="col" class="max-lg:hidden">{{ __('Venue') }}</th>
+                <th scope="col" class="max-sm:hidden">{{ __('Status') }}</th>
+                @if ($actions ?? false)<th scope="col"><span class="sr-only">{{ __('Actions') }}</span></th>@endif
             </tr>
         </thead>
         <tbody>
             @foreach ($games as $game)
                 <tr>
-                    <td class="whitespace-nowrap tabular-nums max-md:hidden">{{ $game->game_date->format('j M Y, H:i') }}</td>
+                    <td class="whitespace-nowrap tabular-nums max-md:hidden">{{ $game->game_date->translatedFormat(__('j M Y, H:i')) }}</td>
                     <td>
                         <a href="{{ route('games.show', $game) }}" class="block">
-                            <span class="block font-semibold text-gray-900">{{ $game->team1->name }} vs {{ $game->team2->name }}</span>
-                            <span class="block text-xs text-gray-600">{{ $game->category->name }}<span class="md:hidden">, {{ $game->game_date->format('j M Y, H:i') }}</span></span>
+                            <span class="block font-semibold text-gray-900">{{ __(':team1 vs :team2', ['team1' => $game->team1->name, 'team2' => $game->team2->name]) }}</span>
+                            <span class="block text-xs text-gray-600">{{ $game->category->name }}<span class="md:hidden">, {{ $game->game_date->translatedFormat(__('j M Y, H:i')) }}</span></span>
                         </a>
                     </td>
                     <td class="display text-center text-xl whitespace-nowrap text-heading tabular-nums"><x-game-score :game="$game" /></td>

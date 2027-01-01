@@ -86,7 +86,7 @@ class Result extends Model
     /** Won, Drawn or Lost, or null when the rival's goals are unknown */
     public function outcome(): ?string
     {
-        return $this->goals_against === null ? null : [-1 => 'Lost', 0 => 'Drawn', 1 => 'Won'][$this->match_results];
+        return $this->goals_against === null ? null : [-1 => __('Lost (match)'), 0 => __('Drawn (match)'), 1 => __('Won (match)')][$this->match_results];
     }
 
     public function category(): BelongsTo

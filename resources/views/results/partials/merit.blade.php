@@ -3,12 +3,12 @@
 $points = App\Models\Result::POINTS;
 $sign = fn ($value) => ($value > 0 ? '+' : '−') . abs($value);
 $rows = [
-    ['Match won', $sign(App\Models\PlayerStat::WIN)],
-    ['Match drawn', $sign(App\Models\PlayerStat::DRAW)],
-    ['Goal', $sign($points['goals'])],
-    ['Foul committed', $sign($points['fouls_commited'])],
-    ['Yellow card', $sign($points['yellow_cards'])],
-    ['Red card', $sign($points['red_cards'])],
+    [__('Match won'), $sign(App\Models\PlayerStat::WIN)],
+    [__('Match drawn'), $sign(App\Models\PlayerStat::DRAW)],
+    [__('Goal'), $sign($points['goals'])],
+    [__('Foul committed'), $sign($points['fouls_commited'])],
+    [__('Yellow card'), $sign($points['yellow_cards'])],
+    [__('Red card'), $sign($points['red_cards'])],
 ];
 @endphp
 <dl class="grid grid-cols-2 gap-x-8 sm:grid-cols-3">
@@ -19,4 +19,4 @@ $rows = [
         </div>
     @endforeach
 </dl>
-<p class="mt-3 text-sm text-gray-600">Whoever saves the result may also rate each player from 1 to 10: every point above {{ App\Models\PlayerStat::AVERAGE_RATING }} adds one, and every point below takes one away. This way defenders and goalkeepers can stand out too. Without a rating, nothing changes.</p>
+<p class="mt-3 text-sm text-gray-600">{{ __('Whoever saves the result may also rate each player from 1 to 10: every point above :average adds one, and every point below takes one away. This way defenders and goalkeepers can stand out too. Without a rating, nothing changes.', ['average' => App\Models\PlayerStat::AVERAGE_RATING]) }}</p>

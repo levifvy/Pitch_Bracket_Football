@@ -49,6 +49,6 @@ class GameEvent extends Model
 
     public function label(): string
     {
-        return self::TYPES[$this->type];
+        return __(self::TYPES[$this->type]);
     }
 }

@@ -1,6 +1,6 @@
 @props(['title' => 'Account'])
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <title>{{ $title }} · {{ config('app.name') }}</title>
     @include('layouts.partials.head')

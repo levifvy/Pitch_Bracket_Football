@@ -27,7 +27,7 @@ class CategoryController extends Controller
     {
         $category = Category::createFor($request->user(), $this->validated($request));
 
-        return redirect()->route('categories.show', $category)->with('success', 'Category created successfully.');
+        return redirect()->route('categories.show', $category)->with('success', __('Category created successfully.'));
     }
 
     public function show(Category $category)
@@ -49,7 +49,7 @@ class CategoryController extends Controller
         Gate::authorize('manage', $category);
         $category->update($this->validated($request, $category));
 
-        return redirect()->route('categories.show', $category)->with('success', 'Category updated successfully.');
+        return redirect()->route('categories.show', $category)->with('success', __('Category updated successfully.'));
     }
 
     public function destroy(Request $request, Category $category)
@@ -60,17 +60,17 @@ class CategoryController extends Controller
         $user = $request->user();
         $othersTeams = $category->teams()->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', '!=', $user->id))->exists();
         if (! $user->is_admin && $othersTeams) {
-            return back()->with('error', 'This category has teams registered by other people, so only an administrator can delete it.');
+            return back()->with('error', __('This category has teams registered by other people, so only an administrator can delete it.'));
         }
 
         // They may have entered championships too. Those of a championship move to the others instead
         if (! $category->tournament_id && Team::playForOthers($category->teams()->pluck('id')->all(), $user)) {
-            return back()->with('error', 'Some of its teams have games that somebody else organises, so only an administrator can delete it.');
+            return back()->with('error', __('Some of its teams have games that somebody else organises, so only an administrator can delete it.'));
         }
 
         DB::transaction(fn () => $category->delete());
 
-        return redirect()->route('categories.index')->with('success', 'Category deleted successfully.');
+        return redirect()->route('categories.index')->with('success', __('Category deleted successfully.'));
     }
 
     private function validated(Request $request, ?Category $category = null): array
