@@ -54,7 +54,7 @@ class MatchSimulator
     public function play(Tournament $tournament, bool $all): int
     {
         return DB::transaction(function () use ($tournament, $all) {
-            Tournament::whereKey($tournament->id)->lockForUpdate()->first();
+            Tournament::lock($tournament->id, $all);
             $count = $this->playGames($tournament, $all);
             // Each time there are fewer teams that are level
             while ($all && $this->addTiebreaks($tournament)) {
@@ -62,7 +62,7 @@ class MatchSimulator
             }
 
             return $count;
-        });
+        }, 3);
     }
 
     /** For the championships that ended level, if there has been time to play it since. The organiser sets up the others */
@@ -116,6 +116,7 @@ class MatchSimulator
     public function reset(Tournament $tournament): void
     {
         DB::transaction(function () use ($tournament) {
+            Tournament::lock($tournament->id);
             // They were needed because of those results
             Game::whereIn('category_id', $tournament->categories()->select('id'))->where('is_tiebreak', true)->get()->each->delete();
             $tournament->categories()->update(['lots_team_id' => null, 'lots_teams' => null, 'lots_at' => null, 'lots_by' => null]);

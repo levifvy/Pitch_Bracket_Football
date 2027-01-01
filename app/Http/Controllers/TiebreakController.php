@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Game;
+use App\Models\Tournament;
 use App\Support\Title;
 use App\Support\TournamentBuilder;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class TiebreakController extends Controller
         $date = Carbon::parse($data['game_date']);
 
         $created = DB::transaction(function () use ($category, $builder, $date, $data) {
-            $title = $this->lockedTitle($category);
+            $title = $this->lockedTitle($category, true);
             if (! $title->needsTiebreak()) {
                 return false;
             }
@@ -44,7 +45,7 @@ class TiebreakController extends Controller
             $builder->addTiebreak($category, $title->contenders, $date, (bool) ($data['extra_time'] ?? false));
 
             return true;
-        });
+        }, 3);
 
         return $this->back($category, ...$created ? ['success', __('The tiebreak is in the calendar.')] : ['info', __('There is no tie to break now.')]);
     }
@@ -73,7 +74,7 @@ class TiebreakController extends Controller
             ])->save();
 
             return ['success', __(':team wins the title by lots.', ['team' => $champion->name])];
-        }));
+        }, 3));
     }
 
     private function authorizeTitle(Category $category): void
@@ -83,8 +84,9 @@ class TiebreakController extends Controller
     }
 
     /** Two people can't break the same tie at once */
-    private function lockedTitle(Category $category): Title
+    private function lockedTitle(Category $category, bool $scheduling = false): Title
     {
+        Tournament::lock($category->tournament_id, $scheduling);
         Category::whereKey($category->id)->lockForUpdate()->first();
 
         return new Title($category->refresh());

@@ -140,7 +140,10 @@ class TiebreakTest extends TestCase
         $this->get(route('games.show', $game))->assertSee('Save penalties');
         $this->get(route('events.show', $this->event))->assertSee(['Title undecided', 'the penalties are missing']);
 
-        $this->penalties($game, 3, 3)->assertSessionHasErrorsIn('penalties', 'penalties1');
+        foreach ([[3, 3], [4, 0], [5, 2], [7, 5]] as $score) {
+            $this->penalties($game, ...$score)->assertSessionHasErrorsIn('penalties', 'penalties1');
+        }
+        $this->assertNull($game->fresh()->penalties1);
         $this->penalties($game, 3, 4)->assertSessionHas('success');
         $title = $this->title();
         $this->assertSame([$game->team2_id, 'tiebreak'], [$title->champion->id, $title->criterion]);
@@ -239,6 +242,62 @@ class TiebreakTest extends TestCase
     public static function shootOuts(): array
     {
         return [[3, 0, true], [4, 1, true], [5, 3, true], [5, 4, true], [1, 0, true], [12, 11, true], [4, 0, false], [5, 2, false], [7, 5, false], [6, 6, false], [0, 0, false]];
+    }
+
+    /** Every order of goals and misses, whichever team goes first, stopping once one can't be caught */
+    public function test_the_possible_shoot_outs_are_all_that_can_be_reached(): void
+    {
+        $reached = [];
+        $kick = function (array $goals, array $left, int $side) use (&$kick, &$reached) {
+            if ($goals[0] > $goals[1] + $left[1] || $goals[1] > $goals[0] + $left[0]) {
+                return $reached["$goals[0]-$goals[1]"] = true;
+            }
+            if ($left === [0, 0]) {
+                // Sudden death goes on from here with a difference of one
+                return $reached['level'] = true;
+            }
+            $left[$side]--;
+            $kick($goals, $left, 1 - $side);
+            $goals[$side]++;
+            $kick($goals, $left, 1 - $side);
+        };
+        $kick([0, 0], [5, 5], 0);
+        $kick([0, 0], [5, 5], 1);
+
+        foreach (range(0, 5) as $one) {
+            foreach (range(0, 5) as $other) {
+                $this->assertSame(isset($reached["$one-$other"]), Game::possiblePenalties($one, $other), "$one-$other");
+            }
+        }
+    }
+
+    public function test_points_come_first_even_with_an_extra_match(): void
+    {
+        // A: 5 points in 3 matches. B: 4 in 2
+        $this->championship(3, ['AC' => [1, 0], 'BC' => [1, 0]]);
+        $extra = Game::create(['category_id' => $this->category->id, 'team1_id' => $this->teams['A']->id, 'team2_id' => $this->teams['C']->id, 'game_date' => now()->subDay()]);
+        $extra->recordResult(['goals' => 0], ['goals' => 0]);
+        $this->assertSame(['A', 'points'], [$this->title()->champion->name, $this->title()->criterion]);
+        $this->assertSame('A', $this->event->fresh()->leaders()->sole()->name);
+        // Between championships it's the average, and B has a better one
+        $this->assertSame('B', $this->event->fresh()->standings()->first()->name);
+    }
+
+    public function test_a_tiebreak_counts_only_against_its_own_championship(): void
+    {
+        $this->championship(2);
+        $this->create();
+        // B wins it, so its table is B, A
+        $game = $this->tiebreak();
+        $game->recordResult(['goals' => (int) ($game->team1_id === $this->teams['B']->id)], ['goals' => (int) ($game->team2_id === $this->teams['B']->id)]);
+        $other = (new Category(['name' => 'Copa: Otra']))->forceFill(['tournament_id' => $this->event->id, 'user_id' => $this->user->id, 'players_per_team' => 5, 'legs' => 1]);
+        $other->save();
+        $teams = array_map(fn ($name) => Team::createFor($this->user, ['name' => $name, 'category_id' => $other->id]), ['AA', 'AB']);
+        $other->entrants()->attach(collect($teams)->pluck('id'));
+        Game::create(['category_id' => $other->id, 'team1_id' => $teams[0]->id, 'team2_id' => $teams[1]->id, 'game_date' => now()->subDay()])->recordResult(['goals' => 0], ['goals' => 0]);
+
+        // By name: A, AA, AB, B. The places of A and B are still theirs, but B goes first
+        $this->assertSame(['B', 'AA', 'AB', 'A'], $this->event->fresh()->standings()->pluck('name')->all());
     }
 
     public function test_simulated_shoot_outs_are_possible(): void

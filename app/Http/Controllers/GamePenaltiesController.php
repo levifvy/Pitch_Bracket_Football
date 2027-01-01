@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Game;
+use App\Models\Tournament;
 use App\Support\Title;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -21,12 +23,19 @@ class GamePenaltiesController extends Controller
         if (! Game::possiblePenalties((int) $data['penalties1'], (int) $data['penalties2'])) {
             throw ValidationException::withMessages(['penalties1' => __('A shoot-out can\'t end like that: it stops when one team can\'t be caught, and after :count penalties each the first one ahead wins.', ['count' => Game::PENALTIES])])->errorBag('penalties');
         }
-        if ($game->is_tiebreak && (new Title($game->category))->criterion === 'lots') {
-            return redirect()->route('games.show', $game)->with('error', __('This title has already been decided by lots.'));
-        }
 
-        return redirect()->route('games.show', $game)->with(...$game->savePenalties((int) $data['penalties1'], (int) $data['penalties2'])
-            ? ['success', __('Penalties saved successfully.')]
-            : ['info', __('This match doesn\'t need penalties.')]);
+        return redirect()->route('games.show', $game)->with(...DB::transaction(function () use ($game, $data) {
+            // Nobody can draw lots in the meantime
+            if ($event = $game->category->tournament_id) {
+                Tournament::lock($event);
+            }
+            if ($game->is_tiebreak && (new Title($game->category->refresh()))->criterion === 'lots') {
+                return ['error', __('This title has already been decided by lots.')];
+            }
+
+            return $game->savePenalties((int) $data['penalties1'], (int) $data['penalties2'])
+                ? ['success', __('Penalties saved successfully.')]
+                : ['info', __('This match doesn\'t need penalties.')];
+        }, 3));
     }
 }

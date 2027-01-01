@@ -57,7 +57,7 @@ class Title
             $team->average = $team->played ? $team->points / $team->played : 0;
             $team->direct = $team->tiebreak = 0;
         }
-        foreach ($teams->groupBy(fn ($team) => json_encode([$team->average, $team->difference, $team->goals])) as $level) {
+        foreach ($teams->groupBy(fn ($team) => json_encode([$team->points, $team->difference, $team->goals])) as $level) {
             $this->compareDirectly($level, $league->filter->isPlayed());
         }
         $this->table = $teams->sort(self::compare(...))->values();
@@ -66,10 +66,7 @@ class Title
         $this->table = $this->table->sort(self::compare(...))->values();
     }
 
-    /**
-     * Championships may have more or fewer matches, so between them what counts is the average. In the
-     * same championship it gives the same order as the points, once a round is complete.
-     */
+    /** Only for teams of the same championship. Tournament::standings() compares those of several */
     public static function compare(Team $a, Team $b): int
     {
         return [...self::record($b), $b->tiebreak, $a->name] <=> [...self::record($a), $a->tiebreak, $b->name];
@@ -77,7 +74,7 @@ class Title
 
     private static function record(Team $team): array
     {
-        return [$team->average, $team->difference, $team->goals, $team->direct, -$team->red_cards, -$team->yellow_cards];
+        return [$team->points, $team->difference, $team->goals, $team->direct, -$team->red_cards, -$team->yellow_cards];
     }
 
     /** What puts the first team above the second one, or null if only their names do */
