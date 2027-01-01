@@ -19,6 +19,25 @@ class Game extends Model
     /** The longest that a match can last, with its pauses. After that its clock stops being shown */
     public const MAX_HOURS = 4;
 
+    public const SUSPENSIONS = [
+        'weather' => 'Bad weather',
+        'pitch' => 'Pitch or floodlights',
+        'injury' => 'Serious injury',
+        'trouble' => 'Trouble on or off the pitch',
+        'other' => 'Another reason',
+    ];
+
+    public const FORFEITS = [
+        'no_show' => 'It didn\'t turn up',
+        'players' => 'Too few players',
+        'ineligible' => 'Ineligible player',
+        'walked_off' => 'It left the pitch',
+        'other' => 'Another reason',
+    ];
+
+    /** The winner of a match that is awarded wins at least by these goals to none */
+    public const FORFEIT_GOALS = 3;
+
     protected $fillable = ['category_id', 'team1_id', 'team2_id', 'game_date', 'venue'];
 
     protected $casts = [
@@ -41,6 +60,12 @@ class Game extends Model
     public function team2(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'team2_id');
+    }
+
+    /** The team that lost without the match deciding it */
+    public function forfeitTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'forfeit_team_id');
     }
 
     public function category(): BelongsTo
@@ -76,7 +101,7 @@ class Game extends Model
     /** Its clock was started and nobody has saved the result yet */
     public function isLive(): bool
     {
-        return ! $this->isPlayed() && $this->started_at?->gt(now()->subHours(self::MAX_HOURS));
+        return ! $this->isPlayed() && $this->started_at && ! $this->isSuspended() && $this->deadline()->isFuture();
     }
 
     public function isPaused(): bool
@@ -84,6 +109,22 @@ class Game extends Model
         $break = collect($this->breaks)->last();
 
         return $break && $break[1] === null;
+    }
+
+    /** Stopped until it goes on, perhaps another day. It's a pause with a reason */
+    public function isSuspended(): bool
+    {
+        $break = collect($this->breaks)->last();
+
+        return ! $this->isPlayed() && $break && $break[1] === null && isset($break[2]);
+    }
+
+    /** The latest that it can finish. The time it was suspended doesn't count */
+    private function deadline(): Carbon
+    {
+        $suspended = collect($this->breaks)->sum(fn ($break) => isset($break[2]) && $break[1] ? $break[1] - $break[0] : 0);
+
+        return $this->started_at->copy()->addHours(self::MAX_HOURS)->addSeconds($suspended);
     }
 
     /** When it really started or, if nobody started the clock, when it was scheduled */
@@ -95,29 +136,29 @@ class Game extends Model
     /** When it finished, if somebody started its clock. Without it, only when its result was saved is known */
     public function finishedAt(): ?Carbon
     {
-        return $this->started_at && $this->isPlayed() ? $this->played_at->copy()->min($this->started_at->copy()->addHours(self::MAX_HOURS)) : null;
+        return $this->started_at && $this->isPlayed() ? $this->played_at->copy()->min($this->deadline()) : null;
     }
 
     /** Seconds of play so far or, once it has finished, in all */
     public function playedSeconds(): int
     {
-        return $this->started_at ? $this->secondsAt($this->finishedAt() ?? now()->min($this->started_at->copy()->addHours(self::MAX_HOURS))) : 0;
+        return $this->started_at ? $this->secondsAt($this->finishedAt() ?? now()->min($this->deadline())) : 0;
     }
 
-    /** Seconds that its clock has been stopped. A match nobody finished doesn't go on for ever */
+    /** Seconds that its clock has been stopped, without the suspensions. A match nobody finished doesn't go on for ever */
     public function stoppedSeconds(): int
     {
-        $end = $this->finishedAt() ?? now()->min($this->started_at->copy()->addHours(self::MAX_HOURS));
+        $end = $this->finishedAt() ?? now()->min($this->deadline());
 
-        return collect($this->pauses())->sum(fn ($pause) => max(0, ($pause[1] ?? $end)->getTimestamp() - $pause[0]->getTimestamp()));
+        return collect($this->pauses())->whereNull(2)->sum(fn ($pause) => max(0, ($pause[1] ?? $end)->getTimestamp() - $pause[0]->getTimestamp()));
     }
 
-    /** @return array<int, array{Carbon, ?Carbon}> When each pause began and ended. The current one has no end */
+    /** @return array<int, array{Carbon, ?Carbon, ?string}> When each pause began and ended, and why if it was a suspension. The current one has no end */
     public function pauses(): array
     {
         $time = fn (?int $timestamp) => $timestamp === null ? null : Carbon::createFromTimestamp($timestamp, config('app.timezone'));
 
-        return array_map(fn ($break) => [$time($break[0]), $time($break[1])], $this->breaks ?? []);
+        return array_map(fn ($break) => [$time($break[0]), $time($break[1]), $break[2] ?? null], $this->breaks ?? []);
     }
 
     /** The moment when that minute of play began: the opposite of minuteOf() */
@@ -148,10 +189,10 @@ class Game extends Model
         return intdiv($this->secondsAt($event->happened_at), 60) + 1;
     }
 
-    /** Returns whether the clock could do it */
-    public function moveClock(string $action): bool
+    /** Returns whether the clock could do it. Suspending the match needs a reason */
+    public function moveClock(string $action, ?string $reason = null): bool
     {
-        return DB::transaction(function () use ($action) {
+        return DB::transaction(function () use ($action, $reason) {
             $game = self::whereKey($this->id)->lockForUpdate()->first();
             $breaks = $game->breaks ?? [];
             $now = now()->startOfSecond();
@@ -160,7 +201,8 @@ class Game extends Model
                 'start' => ! $game->started_at && $game->events()->doesntExist(),
                 'reset' => $game->started_at && $game->events()->doesntExist(),
                 'pause' => $game->isLive() && ! $game->isPaused(),
-                'resume' => $game->isLive() && $game->isPaused(),
+                'resume' => $game->isSuspended() || ($game->isLive() && $game->isPaused()),
+                'suspend' => $game->started_at && ! $game->isSuspended(),
                 'finish' => $game->started_at || $game->hasStarted(),
             };
             if (! $possible) {
@@ -172,7 +214,11 @@ class Game extends Model
 
                 return true;
             }
-            if ($action === 'pause') {
+            if ($action === 'suspend') {
+                // If it was paused already, it stopped then
+                $last = $game->isPaused() ? array_key_last($breaks) : count($breaks);
+                $breaks[$last] = [$breaks[$last][0] ?? $now->min($game->deadline())->getTimestamp(), null, $reason];
+            } elseif ($action === 'pause') {
                 $breaks[] = [$now->getTimestamp(), null];
             } elseif ($action === 'resume') {
                 $breaks[array_key_last($breaks)][1] = $now->getTimestamp();
@@ -194,10 +240,11 @@ class Game extends Model
     private function finish(Carbon $now): void
     {
         if ($this->started_at) {
-            // If nobody finished it in time, it can't have lasted longer than this
-            $this->played_at = $now->copy()->min($this->started_at->copy()->addHours(self::MAX_HOURS));
-            if ($this->isPaused()) {
-                $breaks = $this->breaks;
+            $breaks = $this->breaks;
+            // If nobody finished it in time, it can't have lasted longer than this. And if it was
+            // suspended and never went on, it finished then
+            $this->played_at = $this->isSuspended() ? Carbon::createFromTimestamp(end($breaks)[0], config('app.timezone')) : $now->copy()->min($this->deadline());
+            if ($breaks && end($breaks)[1] === null) {
                 $breaks[array_key_last($breaks)][1] = max(end($breaks)[0], $this->played_at->getTimestamp());
                 $this->breaks = $breaks;
             }
@@ -206,12 +253,36 @@ class Game extends Model
         $this->recordResult($tally['teams'][$this->team1_id], $tally['teams'][$this->team2_id], $tally['players']);
     }
 
-    /** played, live, pending (it has started, but nobody has saved its result) or upcoming */
+    /** This team loses, whatever the result was. Returns false if the match was already awarded */
+    public function forfeit(int $teamId, string $reason): bool
+    {
+        return DB::transaction(function () use ($teamId, $reason) {
+            $game = self::whereKey($this->id)->lockForUpdate()->first();
+            if ($game->forfeit_team_id) {
+                return false;
+            }
+            $game->forfeit_team_id = $teamId;
+            $game->forfeit_reason = $reason;
+
+            if ($game->isPlayed()) {
+                $figures = fn ($id) => $game->results->firstWhere('team_id', $id)->only(PlayerStat::STATS);
+                $players = $game->playerStats->keyBy('player_id')->map->only([...PlayerStat::STATS, 'rating']);
+                $game->recordResult($figures($game->team1_id), $figures($game->team2_id), $players->all());
+            } else {
+                $game->finish(now()->startOfSecond());
+            }
+
+            return true;
+        });
+    }
+
+    /** played, live, suspended, pending (it has started, but nobody has saved its result) or upcoming */
     public function status(): string
     {
         return match (true) {
             $this->isPlayed() => 'played',
             $this->isLive() => 'live',
+            $this->isSuspended() => 'suspended',
             $this->hasStarted() => 'pending',
             default => 'upcoming',
         };
@@ -245,7 +316,7 @@ class Game extends Model
 
     /**
      * What the events add up to: for each player, for each team, and what belongs to a team but to
-     * none of its players, such as the own goals of the rival.
+     * none of its players, such as the own goals of the rival. What was annulled doesn't count.
      *
      * @return array{players: array, teams: array, others: array}
      */
@@ -255,9 +326,16 @@ class Game extends Model
         $teams = $others = [$this->team1_id => $none, $this->team2_id => $none];
         $players = [];
 
-        foreach ($this->events as $event) {
+        foreach ($this->events->whereNull('annulled_at') as $event) {
             $ownGoal = $event->type === GameEvent::OWN_GOAL;
-            $stat = $ownGoal ? 'goals' : GameEvent::STATS[$event->type];
+            $stat = $ownGoal ? 'goals' : GameEvent::STATS[$event->type] ?? null;
+            if (! $stat) {
+                // It adds nothing, but whoever did it took part
+                if ($event->player_id) {
+                    $players[$event->player_id] ??= $none;
+                }
+                continue;
+            }
             $team = ! $ownGoal ? $event->team_id : ($event->team_id === $this->team1_id ? $this->team2_id : $this->team1_id);
 
             $teams[$team][$stat]++;
@@ -275,7 +353,7 @@ class Game extends Model
     }
 
     /**
-     * Adds or deletes events. If the result is saved already, it follows them: figures that came from
+     * Adds, annuls or deletes events. If the result is saved already, it follows them: figures that came from
      * the events change with them, and those that were written by hand are never lowered.
      */
     public function changeEvents(callable $change): void
@@ -332,6 +410,15 @@ class Game extends Model
         DB::transaction(function () use ($home, $away, $players) {
             self::whereKey($this->id)->lockForUpdate()->first();
 
+            // In a match that was awarded the goals are at least these. The rest stays as it was
+            if ($this->forfeit_team_id) {
+                $won = $this->forfeit_team_id === $this->team1_id ? $away['goals'] - $home['goals'] : $home['goals'] - $away['goals'];
+                if ($won < self::FORFEIT_GOALS) {
+                    $home['goals'] = $this->forfeit_team_id === $this->team1_id ? 0 : self::FORFEIT_GOALS;
+                    $away['goals'] = self::FORFEIT_GOALS - $home['goals'];
+                }
+            }
+
             foreach ([[$this->team1_id, $home, $away], [$this->team2_id, $away, $home]] as [$teamId, $own, $rival]) {
                 $this->results()->updateOrCreate(['team_id' => $teamId], [
                     ...$own,
@@ -364,9 +451,17 @@ class Game extends Model
             $this->playerStats()->delete();
             // The match goes on from where it finished, so the time since then is a pause
             if ($end = $this->finishedAt()) {
-                $this->breaks = [...$this->breaks ?? [], [$end->getTimestamp(), null]];
+                $breaks = $this->breaks ?? [];
+                $last = array_key_last($breaks);
+                // If it finished because it never went on, it's suspended again
+                if ($last !== null && isset($breaks[$last][2]) && $breaks[$last][1] === $end->getTimestamp()) {
+                    $breaks[$last][1] = null;
+                } else {
+                    $breaks[] = [$end->getTimestamp(), null];
+                }
+                $this->breaks = $breaks;
             }
-            $this->played_at = null;
+            $this->played_at = $this->forfeit_team_id = $this->forfeit_reason = null;
             $this->save();
         });
     }

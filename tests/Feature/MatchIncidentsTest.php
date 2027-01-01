@@ -1,0 +1,281 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Game;
+use App\Models\GameEvent;
+use App\Models\Player;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+/**
+ * What goes wrong in a match: annulled goals, second yellow cards, suspensions and teams that don't turn up.
+ */
+class MatchIncidentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    private Team $home;
+
+    private Team $away;
+
+    private Player $ana;
+
+    private Player $eva;
+
+    private Game $game;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-12-30 18:00:00');
+        $this->user = User::factory()->create();
+        $category = Category::createFor($this->user, ['name' => 'Senior']);
+        [$this->home, $this->away] = array_map(fn ($name) => Team::createFor($this->user, ['name' => $name, 'category_id' => $category->id]), ['Locales', 'Visitantes']);
+        $this->ana = Player::factory()->create(['team_id' => $this->home->id, 'name' => 'Ana']);
+        $this->eva = Player::factory()->create(['team_id' => $this->away->id, 'name' => 'Eva']);
+        $this->game = Game::create(['category_id' => $category->id, 'team1_id' => $this->home->id, 'team2_id' => $this->away->id, 'game_date' => now()]);
+        $this->actingAs($this->user);
+    }
+
+    private function clock(string $action, array $data = [])
+    {
+        return $this->post(route('games.clock', $this->game), ['action' => $action, ...$data]);
+    }
+
+    private function log(string $type, Player|Team $who, array $data = [])
+    {
+        $who = $who instanceof Player ? "$who->team_id-$who->id" : "$who->id-";
+
+        return $this->post(route('games.events.store', $this->game), ['type' => $type, 'who' => $who, ...$data]);
+    }
+
+    private function annul(GameEvent $event, string $reason = 'review')
+    {
+        return $this->patch(route('games.events.update', [$this->game, $event]), ['annulled' => 1, 'reason' => $reason]);
+    }
+
+    private function restore(GameEvent $event)
+    {
+        return $this->patch(route('games.events.update', [$this->game, $event]), ['annulled' => 0]);
+    }
+
+    private function forfeit(Team $loser, string $reason = 'no_show')
+    {
+        return $this->post(route('games.forfeit', $this->game), ['team' => $loser->id, 'reason' => $reason]);
+    }
+
+    private function goals(): array
+    {
+        $this->game = $this->game->fresh();
+
+        return [$this->game->goalsOf($this->home->id), $this->game->goalsOf($this->away->id)];
+    }
+
+    public function test_an_annulled_goal_stays_in_the_log_but_does_not_count(): void
+    {
+        $this->clock('start');
+        $this->travel(10)->minutes();
+        $this->log('goal', $this->ana);
+        $goal = GameEvent::sole();
+
+        $this->patch(route('games.events.update', [$this->game, $goal]), ['annulled' => 1])->assertSessionHasErrorsIn('event', 'reason');
+        $this->annul($goal, 'bad')->assertSessionHasErrorsIn('event', 'reason');
+        $this->annul($goal, 'offside')->assertSessionHasNoErrors()->assertSessionHas('event');
+        $page = $this->get(route('games.show', $this->game))->assertOk()->assertSee('Annulled: Offside')->assertSee('Make it count again');
+        $this->assertSame([0, 0], array_column($page->viewData('tally')['teams'], 'goals'));
+
+        $this->clock('finish');
+        $this->assertSame([0, 0], $this->goals());
+
+        // The result follows it after the match too
+        $this->restore($goal)->assertSessionHasNoErrors();
+        $this->assertSame([1, 0], $this->goals());
+        $this->assertSame(15, $this->home->fresh()->score);
+        $this->annul($goal);
+        $this->annul($goal);
+        $this->assertSame([0, 0], $this->goals());
+        $this->assertSame(0, $this->home->fresh()->score);
+        $this->get(route('players.show', $this->ana))->assertOk()->assertDontSee("Goal 11'");
+    }
+
+    public function test_the_second_yellow_card_is_also_a_red_one(): void
+    {
+        $this->clock('start');
+        $this->log('yellow_card', $this->ana);
+        $this->travel(5)->minutes();
+        $this->log('yellow_card', $this->ana)->assertSessionHas('event', fn ($text) => str_contains($text, 'red card has been added'));
+        $tally = fn () => $this->game->fresh()->tally()['teams'][$this->home->id];
+        $this->assertSame([2, 1], [$tally()['yellow_cards'], $tally()['red_cards']]);
+
+        // Without either of them, the player can go on
+        $first = $this->game->events()->first();
+        $this->annul($first, 'mistake');
+        $this->assertSame([1, 0], [$tally()['yellow_cards'], $tally()['red_cards']]);
+        $this->restore($first);
+        $this->assertSame([2, 1], [$tally()['yellow_cards'], $tally()['red_cards']]);
+        $this->assertDatabaseCount('game_events', 3);
+
+        $this->annul($first);
+        $this->travel(1)->minutes();
+        $this->log('goal', $this->ana)->assertSessionHasNoErrors();
+        $this->restore($first)->assertSessionHasErrorsIn('event', 'minute');
+        $this->assertTrue($first->fresh()->isAnnulled());
+
+        $this->delete(route('games.events.destroy', [$this->game, GameEvent::firstWhere('type', 'goal')]));
+        $this->restore($first)->assertSessionHasNoErrors();
+        $this->delete(route('games.events.destroy', [$this->game, $first]));
+        $this->assertSame([1, 0], [$tally()['yellow_cards'], $tally()['red_cards']]);
+    }
+
+    public function test_a_direct_red_card_does_not_depend_on_the_yellow_ones(): void
+    {
+        $this->clock('start');
+        $this->log('yellow_card', $this->ana);
+        $this->log('red_card', $this->ana)->assertSessionHasNoErrors();
+        $this->annul($this->game->events()->first());
+        $this->assertSame(1, $this->game->fresh()->tally()['teams'][$this->home->id]['red_cards']);
+    }
+
+    public function test_what_was_forgotten_can_be_added_during_the_match(): void
+    {
+        $this->clock('start');
+        $this->travel(30)->minutes();
+        $this->log('foul', $this->ana, ['past_minute' => 12])->assertSessionHasNoErrors();
+        $this->assertSame('18:11:00', GameEvent::sole()->happened_at->format('H:i:s'));
+        $this->log('foul', $this->ana, ['past_minute' => 32])->assertSessionHasErrorsIn('event', 'minute');
+
+        // The clock is stopped in minute 31, whatever the time is
+        $this->clock('pause');
+        $this->travel(10)->minutes();
+        $this->log('foul', $this->ana, ['past_minute' => 35])->assertSessionHasErrorsIn('event', 'minute');
+        $this->assertDatabaseCount('game_events', 1);
+    }
+
+    public function test_penalties_injuries_and_coaches(): void
+    {
+        $this->clock('start');
+        $this->log('penalty_goal', $this->ana)->assertSessionHasNoErrors();
+        $this->log('penalty_missed', $this->eva)->assertSessionHasNoErrors();
+        $this->log('injury', $this->eva)->assertSessionHasNoErrors();
+        $this->log('staff_red_card', $this->ana)->assertSessionHasErrorsIn('event', 'who');
+        $this->log('staff_red_card', $this->away)->assertSessionHasNoErrors();
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Coach sent off, coaching staff')->assertSee('Penalty missed');
+        $this->clock('finish');
+
+        $this->assertSame([1, 0], $this->goals());
+        $this->assertSame(0, $this->game->results->firstWhere('team_id', $this->away->id)->red_cards);
+        $this->assertDatabaseHas('player_stats', ['player_id' => $this->ana->id, 'goals' => 1]);
+        $this->assertDatabaseHas('player_stats', ['player_id' => $this->eva->id, 'goals' => 0, 'red_cards' => 0]);
+    }
+
+    public function test_a_suspended_match_goes_on_another_day(): void
+    {
+        $this->clock('suspend', ['reason' => 'weather'])->assertSessionHas('info');
+        $this->clock('start');
+        $this->travel(30)->minutes();
+        $this->log('goal', $this->ana);
+        $this->clock('suspend')->assertSessionHasErrorsIn('incident', 'reason');
+        $this->clock('suspend', ['reason' => 'weather'])->assertSessionHas('success');
+        $this->assertSame('suspended', $this->game->refresh()->status());
+
+        $this->travel(3)->days();
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Match suspended (Bad weather)')->assertSee('Resume');
+        $this->log('foul', $this->eva, ['minute' => 40])->assertSessionHasErrorsIn('event', 'minute');
+        $this->log('foul', $this->eva, ['minute' => 20])->assertSessionHasNoErrors();
+        $this->assertSame(30 * 60, $this->game->refresh()->playedSeconds());
+
+        $this->clock('resume')->assertSessionHas('success');
+        $this->assertSame('live', $this->game->refresh()->status());
+        $this->travel(15)->minutes();
+        $this->log('goal', $this->eva)->assertSessionHasNoErrors();
+        $this->assertSame(46, $this->game->refresh()->minuteOf(GameEvent::latest('id')->first()));
+        $this->clock('finish');
+        $this->assertSame([1, 1], $this->goals());
+        $this->assertSame([45 * 60, 0], [$this->game->playedSeconds(), $this->game->stoppedSeconds()]);
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('(72:00:00)');
+    }
+
+    public function test_a_suspended_match_can_finish_as_it_was(): void
+    {
+        $this->clock('start');
+        $this->travel(20)->minutes();
+        $this->clock('pause');
+        $this->travel(9)->hours();
+        $this->clock('suspend', ['reason' => 'pitch'])->assertSessionHas('success');
+        $this->travel(2)->days();
+        $this->clock('finish')->assertSessionHas('success');
+        $this->assertSame('2026-12-30 18:20:00', $this->game->refresh()->finishedAt()->toDateTimeString());
+        $this->assertSame(20 * 60, $this->game->playedSeconds());
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Match suspended (Pitch or floodlights)')->assertDontSee('Play resumed');
+
+        // Deleting its result leaves it as it was
+        $this->delete(route('games.result.destroy', $this->game));
+        $this->assertTrue($this->game->refresh()->isSuspended());
+    }
+
+    public function test_a_team_that_does_not_turn_up_loses(): void
+    {
+        $this->forfeit($this->away, 'bad')->assertSessionHasErrorsIn('incident', 'reason');
+        $this->forfeit(Team::createFor($this->user, ['name' => 'Otros', 'category_id' => $this->game->category_id]))->assertSessionHasErrorsIn('incident', 'team');
+        $this->forfeit($this->away)->assertSessionHas('success');
+        $this->assertSame([3, 0], $this->goals());
+        $this->assertSame([1, -1], [$this->home->fresh()->match_results, $this->away->fresh()->match_results]);
+        $this->forfeit($this->home)->assertSessionHas('info');
+        $this->get(route('games.show', $this->game))->assertOk()->assertSee('Match awarded: Visitantes loses.')->assertDontSee('Team that loses');
+
+        $this->delete(route('games.result.destroy', $this->game));
+        $this->assertNull($this->game->fresh()->forfeit_team_id);
+        $this->assertSame(0, $this->home->fresh()->score);
+    }
+
+    public function test_a_match_can_be_awarded_during_it_or_after_it(): void
+    {
+        $this->clock('start');
+        $this->travel(10)->minutes();
+        $this->log('goal', $this->eva);
+        $this->log('foul', $this->ana);
+        $this->clock('finish');
+        $this->assertSame([0, 1], $this->goals());
+
+        $this->forfeit($this->away, 'ineligible')->assertSessionHas('success');
+        $this->assertSame([3, 0], $this->goals());
+        $this->assertSame(1, $this->game->results->firstWhere('team_id', $this->home->id)->fouls_commited);
+        $this->assertDatabaseHas('player_stats', ['player_id' => $this->eva->id, 'goals' => 1]);
+
+        // What is written down later doesn't change who won
+        $this->log('goal', $this->eva, ['minute' => 3])->assertSessionHasNoErrors();
+        $this->annul(GameEvent::firstWhere('type', 'goal'));
+        $this->assertSame([3, 0], $this->goals());
+
+        // Whoever was winning by more keeps their goals
+        $this->game = Game::create([...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => now()]);
+        $this->clock('start');
+        foreach (range(1, 4) as $goal) {
+            $this->log('goal', $this->ana);
+        }
+        $this->forfeit($this->away, 'walked_off');
+        $this->assertSame([4, 0], $this->goals());
+        $this->assertSame('played', $this->game->status());
+    }
+
+    public function test_only_whoever_saves_the_result_handles_incidents(): void
+    {
+        $this->clock('start');
+        $this->log('goal', $this->ana);
+        $goal = GameEvent::sole();
+        $this->actingAs(User::factory()->create());
+
+        $this->annul($goal)->assertForbidden();
+        $this->forfeit($this->home)->assertForbidden();
+        $this->clock('suspend', ['reason' => 'weather'])->assertForbidden();
+        $this->get(route('games.show', $this->game))->assertOk()->assertDontSee('Annul')->assertDontSee('Award the match');
+    }
+}

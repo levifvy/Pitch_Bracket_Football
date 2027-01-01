@@ -232,9 +232,9 @@ class MatchLogTest extends TestCase
 
         $this->log('yellow_card', $this->ana);
         $this->travel(5)->minutes();
-        $this->log('yellow_card', $this->ana)->assertSessionHas('event', fn ($text) => str_contains($text, 'red card too'));
+        $this->log('yellow_card', $this->ana)->assertSessionHas('event', fn ($text) => str_contains($text, 'red card has been added too'));
         $this->log('yellow_card', $this->ana)->assertSessionHasErrorsIn('event', 'type');
-        $this->log('red_card', $this->ana)->assertSessionHasNoErrors();
+        $this->log('red_card', $this->ana)->assertSessionHasErrorsIn('event', 'type');
         $this->travel(1)->minutes();
         $this->log('foul', $this->ana)->assertSessionHasErrorsIn('event', 'who');
 

@@ -11,13 +11,15 @@ $moments = $game->events->map(fn ($event) => [$event->happened_at, $event]);
 if ($game->started_at) {
     // First, because something may happen in that same second
     $moments->prepend([$game->started_at, __('Kick-off')]);
-    foreach ($game->pauses() as [$from, $to]) {
-        $moments->push([$from, __('Clock paused')]);
-        if ($to) {
+    $finished = $game->finishedAt();
+    foreach ($game->pauses() as [$from, $to, $reason]) {
+        $moments->push([$from, $reason ? __('Match suspended (:reason)', ['reason' => __(App\Models\Game::SUSPENSIONS[$reason])]) : __('Clock paused')]);
+        // It may have finished without going on
+        if ($to && ! $finished?->equalTo($to)) {
             $moments->push([$to, __('Play resumed')]);
         }
     }
-    if ($finished = $game->finishedAt()) {
+    if ($finished) {
         $moments->push([$finished, __('Full time')]);
     }
 }
@@ -45,14 +47,17 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
             @csrf
             <fieldset>
                 <legend class="label">{{ __('What happened?') }}</legend>
-                <div class="flex flex-wrap gap-2">
-                    @foreach (App\Models\GameEvent::TYPES as $type => $label)
-                        <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-tint has-checked:border-accent has-checked:bg-tint has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
-                            <input type="radio" name="type" value="{{ $type }}" class="sr-only" required @checked(old('type', 'goal') === $type)>
-                            <x-event-icon :type="$type" />{{ __($label) }}
-                        </label>
-                    @endforeach
-                </div>
+                @foreach ([array_diff_key(App\Models\GameEvent::TYPES, App\Models\GameEvent::LESS_COMMON), App\Models\GameEvent::LESS_COMMON] as $types)
+                    @if (! $loop->first)<p class="py-2 text-sm text-gray-600">{{ __('Less common') }}</p>@endif
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($types as $type => $label)
+                            <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-tint has-checked:border-accent has-checked:bg-tint has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
+                                <input type="radio" name="type" value="{{ $type }}" class="sr-only" required @checked(old('type', 'goal') === $type)>
+                                <x-event-icon :type="$type" />{{ __($label) }}
+                            </label>
+                        @endforeach
+                    </div>
+                @endforeach
             </fieldset>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
                 <div>
@@ -66,6 +71,9 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                                 @empty
                                     <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>{{ $team->name }} ({{ __('no players yet') }})</option>
                                 @endforelse
+                                @if ($squads[$team->id]->isNotEmpty())
+                                    <option value="{{ $team->id }}-" @selected(old('who') === "$team->id-")>{{ __('Coaching staff of :team', ['team' => $team->name]) }}</option>
+                                @endif
                             </optgroup>
                         @endforeach
                     </select>
@@ -83,6 +91,16 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                 @endif
                 <button type="submit" class="btn btn-primary min-h-11 px-8 max-lg:w-full sm:max-lg:col-span-2 lg:mt-6.5 lg:self-start">{{ __('Save') }}</button>
             </div>
+            @if ($live)
+                <details class="mt-3" @if (old('past_minute')) open @endif>
+                    <summary class="link cursor-pointer text-sm">{{ __('Did it happen earlier? Say the minute') }}</summary>
+                    <div class="mt-3 max-w-sm">
+                        <label for="event-past-minute" class="label">{{ __('Minute') }}</label>
+                        <input type="number" id="event-past-minute" name="past_minute" min="1" max="{{ App\Models\Game::MAX_HOURS * 60 }}" inputmode="numeric" class="input" value="{{ old('past_minute') }}">
+                        <p class="mt-1 text-sm text-gray-600">{{ __('Leave it empty if it has just happened.') }}</p>
+                    </div>
+                </details>
+            @endif
             @if ($empty->isNotEmpty())
                 <p class="mt-3 text-sm text-gray-600">{{ trans_choice(':teams has no players yet.|:teams have no players yet.', $empty->count(), ['teams' => $empty->pluck('name')->join(' ' . __('and') . ' ')]) }} {!! __(':link to say who it was.', ['link' => '<a href="' . route('players.create') . '" class="link">' . e(__('Add players')) . '</a>']) !!}</p>
             @endif
@@ -105,13 +123,38 @@ $moments = $moments->sortBy(fn ($moment) => $moment[0]->getTimestamp())->values(
                         <span class="min-w-0 flex-1 text-sm text-gray-600">{{ $event }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->translatedFormat(__('j M Y, H:i:s')) }}</time></span>
                     @else
                         <span class="display w-10 shrink-0 text-right text-lg text-heading tabular-nums">{{ $game->minuteOf($event) }}'</span>
-                        <x-event-icon :type="$event->type" />
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-medium">{{ $event->label() }}, @if ($event->player)<a href="{{ route('players.show', $event->player) }}" class="link">{{ $event->player->full_name }}</a>@else {{ __('unknown player') }} @endif</span>
+                        <x-event-icon :type="$event->type" @class(['opacity-60 grayscale' => $event->isAnnulled()]) />
+                        <div class="min-w-0 flex-1">
+                            @php($who = $event->type === App\Models\GameEvent::STAFF_RED_CARD ? __('coaching staff') : ($event->player?->full_name ?? __('unknown player')))
+                            <span class="block font-medium">@if ($event->isAnnulled())<s class="text-gray-500">@endif{{ $event->label() }}, @if ($event->player)<a href="{{ route('players.show', $event->player) }}" class="link">{{ $who }}</a>@else{{ $who }}@endif @if ($event->isAnnulled())</s> <span class="badge">{{ __('Annulled: :reason', ['reason' => __(App\Models\GameEvent::ANNULMENTS[$event->annulled_reason])]) }}</span>@endif</span>
                             <span class="block text-sm text-gray-600">{{ $event->team->name }}, <time datetime="{{ $time->toIso8601String() }}">{{ $time->translatedFormat(__('j M Y, H:i:s')) }}</time></span>
-                        </span>
+                            @if ($editable && $event->isAnnulled())
+                                <form method="POST" action="{{ route('games.events.update', [$game, $event]) }}" data-leaves-result>
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="annulled" value="0">
+                                    <button type="submit" class="link py-2 text-sm">{{ __('Make it count again') }}</button>
+                                </form>
+                            @elseif ($editable)
+                                <details>
+                                    <summary class="link cursor-pointer py-2 text-sm">{{ __('Annul') }}</summary>
+                                    <form method="POST" action="{{ route('games.events.update', [$game, $event]) }}" class="flex flex-wrap items-end gap-3 pb-2" data-leaves-result>
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="annulled" value="1">
+                                        <div>
+                                            <label for="annul-{{ $event->id }}" class="label">{{ __('Reason') }}</label>
+                                            <select id="annul-{{ $event->id }}" name="reason" class="input" required>
+                                                @foreach ($event->annulments() as $value => $name)<option value="{{ $value }}">{{ __($name) }}</option>@endforeach
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-secondary">{{ __('Annul') }}</button>
+                                    </form>
+                                </details>
+                            @endif
+                        </div>
                         @if ($editable)
-                            <x-delete-button :action="route('games.events.destroy', [$game, $event])" :message="__($game->isPlayed() ? ':event of :player will be deleted from the log, and the result will be updated.' : ':event of :player will be deleted from the log.', ['event' => $event->label(), 'player' => $event->player?->full_name ?? __('unknown player')])" icon />
+                            <x-delete-button :action="route('games.events.destroy', [$game, $event])" :message="__($game->isPlayed() ? ':event of :player will be deleted from the log, and the result will be updated.' : ':event of :player will be deleted from the log.', ['event' => $event->label(), 'player' => $who])" icon />
                         @endif
                     @endif
                 </li>

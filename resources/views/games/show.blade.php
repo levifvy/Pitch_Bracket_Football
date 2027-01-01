@@ -7,7 +7,7 @@ $editable = Gate::allows('save-result', $game);
 // Until the match finishes, the figures are those of its log
 $goals = collect([$game->team1_id, $game->team2_id])->mapWithKeys(fn ($id) => [$id => $game->isPlayed() ? $game->goalsOf($id) : $tally['teams'][$id]['goals']]);
 // Changes with the clock and the log, so that open pages know when to update
-$version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, $game->events->modelKeys(), $goals]));
+$version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, $game->events->map->only('id', 'annulled_at'), $game->forfeit_team_id, $goals]));
 @endphp
 
 @section('content')
@@ -53,6 +53,9 @@ $version = md5(json_encode([$game->started_at, $game->breaks, $game->played_at, 
                     <h2 class="display mt-3 text-xl break-words sm:text-3xl">{{ $game->team2->name }}</h2>
                 </div>
             </div>
+            @if ($game->forfeit_team_id)
+                <p class="mt-6 text-center text-brand-100">{{ __('Match awarded: :team loses.', ['team' => $game->forfeitTeam->name]) }} {{ __('Reason: :reason.', ['reason' => __(App\Models\Game::FORFEITS[$game->forfeit_reason])]) }}</p>
+            @endif
         </section>
 
         <div data-live="clock">@include('games.partials.clock')</div>
