@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "积分相同的球队依次按净胜球、进球数、相互比赛和较少的红黄牌排名。",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "若榜首球队仍然相同，则进行附加赛。附加赛不计积分，进球也不计入积分榜。",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "附加赛打平则进行点球大战；若组织者选择了加时赛，则先进行加时。",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "若无法进行比赛，由组织者抽签，所有人都能看到抽签时间。"
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "若无法进行比赛，由组织者抽签，所有人都能看到抽签时间。",
+    "Public screen": "观众大屏",
+    "Full screen": "全屏",
+    "No connection. Trying again…": "连接已断开，正在重试…"
 }

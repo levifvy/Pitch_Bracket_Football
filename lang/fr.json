@@ -698,5 +698,8 @@
     "Teams with the same points are ordered by goal difference, goals scored, the matches between them and fewer cards.": "Les équipes à égalité de points sont classées selon la différence de buts, les buts marqués, les matchs entre elles et le nombre de cartons.",
     "If the first ones are still level, they play a tiebreak. It gives no points and its goals don't count in the table.": "Si les premières restent à égalité, elles jouent un match d'appui. Il ne rapporte aucun point et ses buts ne comptent pas au classement.",
     "A tiebreak that ends in a draw goes to penalties, after extra time if the organiser chose it.": "Un match d'appui nul se décide aux tirs au but, après une prolongation si l'organisateur l'a choisie.",
-    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "S'il ne peut pas être joué, l'organisateur procède à un tirage au sort, et tout le monde peut voir quand il a eu lieu."
+    "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "S'il ne peut pas être joué, l'organisateur procède à un tirage au sort, et tout le monde peut voir quand il a eu lieu.",
+    "Public screen": "Écran pour le public",
+    "Full screen": "Plein écran",
+    "No connection. Trying again…": "Pas de connexion. Nouvelle tentative…"
 }

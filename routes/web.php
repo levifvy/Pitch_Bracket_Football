@@ -10,6 +10,7 @@ use App\Http\Controllers\GameEventController;
 use App\Http\Controllers\GameForfeitController;
 use App\Http\Controllers\GamePenaltiesController;
 use App\Http\Controllers\GameResultController;
+use App\Http\Controllers\GameScreenController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\LocaleController;
@@ -70,6 +71,12 @@ Route::get('teams/{team}/image', [ImageController::class, 'team'])->name('teams.
 Route::get('results/list', [ResultController::class, 'list'])->name('results.list');
 Route::get('results/categories', [ResultController::class, 'categories'])->name('results.categories');
 Route::resource('results', ResultController::class)->only(['index', 'show']);
+
+// La pantalla para el público no pide cuenta, pero solo se abre con su enlace firmado (Scoreboard::url)
+Route::middleware('signed:relative')->group(function () {
+    Route::get('games/{game}/screen', [GameScreenController::class, 'show'])->name('games.screen');
+    Route::get('games/{game}/screen/data', [GameScreenController::class, 'data'])->name('games.screen.data');
+});
 
 Route::get('contactUs', [ContactUsController::class, 'index'])->name('contactUs.index');
 Route::post('contactUs', [ContactUsController::class, 'store'])->middleware('throttle:5,1')->name('contactUs.store');
