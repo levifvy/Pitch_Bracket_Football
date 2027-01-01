@@ -26,7 +26,15 @@ return new class extends Migration
         $twice = DB::table('game_events')->where('type', 'yellow_card')->whereNotNull('player_id')
             ->groupBy('game_id', 'player_id')->havingRaw('COUNT(*) > 1')->get(['game_id', 'player_id']);
         foreach ($twice as $row) {
-            DB::table('game_events')->where(['game_id' => $row->game_id, 'player_id' => $row->player_id, 'type' => 'red_card'])->update(['second_yellow' => true]);
+            $events = DB::table('game_events')->where(['game_id' => $row->game_id, 'player_id' => $row->player_id])
+                ->orderBy('happened_at')->orderBy('id')->get(['id', 'type', 'happened_at']);
+            $second = $events->where('type', 'yellow_card')->values()[1];
+            $red = $events->firstWhere('type', 'red_card');
+            // If the player did anything else between them, or the red card came first, it was for another reason
+            if ($red && $red->happened_at >= $second->happened_at
+                && ! $events->contains(fn ($event) => $event->happened_at > $second->happened_at && $event->happened_at <= $red->happened_at && $event->id !== $red->id)) {
+                DB::table('game_events')->where('id', $red->id)->update(['second_yellow' => true]);
+            }
         }
     }
 

@@ -701,5 +701,6 @@
     "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "試合ができない場合は主催者が抽選し、その日時は誰でも確認できます。",
     "Public screen": "観客用画面",
     "Full screen": "全画面表示",
-    "No connection. Trying again…": "接続がありません。再試行しています…"
+    "No connection. Trying again…": "接続がありません。再試行しています…",
+    "This red card came from two yellow ones. Make the yellow card count again instead.": "このレッドカードは2枚のイエローカードによるものです。代わりにイエローカードの取り消しを戻してください。"
 }

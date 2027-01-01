@@ -412,15 +412,25 @@ class Game extends Model
         return compact('players', 'teams', 'others');
     }
 
+    /** Nobody else can change the match meanwhile, and it's as they left it */
+    public function whileLocked(callable $change): mixed
+    {
+        return DB::transaction(function () use ($change) {
+            self::whereKey($this->id)->lockForUpdate()->first();
+            $this->refresh();
+
+            return $change();
+        });
+    }
+
     /**
      * Adds, annuls or deletes events. If the result is saved already, it follows them: figures that came from
      * the events change with them, and those that were written by hand are never lowered.
      */
     public function changeEvents(callable $change): void
     {
-        DB::transaction(function () use ($change) {
-            self::whereKey($this->id)->lockForUpdate()->first();
-            $this->refresh()->load('events');
+        $this->whileLocked(function () use ($change) {
+            $this->load('events');
             $before = $this->tally();
             $change();
             $this->load('events', 'results', 'playerStats');
@@ -510,7 +520,7 @@ class Game extends Model
 
     public function clearResult(): void
     {
-        DB::transaction(function () {
+        $this->whileLocked(function () {
             $this->results()->get()->each->delete();
             $this->playerStats()->delete();
             // The match goes on from where it finished, so the time since then is a pause
