@@ -421,19 +421,28 @@ class Game extends Model
     /**
      * Gives the match as it is now, with nobody else changing it. The event goes first, as in whatever changes
      * its matches or its titles in bulk: so they wait for each other. If the match has been deleted, it isn't found.
+     *
+     * @param  array<int, int>  $events  Others that the change affects. All of them are locked in the same order
      */
-    private function locked(callable $change): mixed
+    public function locked(callable $change, array $events = []): mixed
     {
-        // Read before the transaction, or MySQL would go on showing what there was before the wait
-        $event = $this->category?->tournament_id;
+        while (true) {
+            // Read before the transaction, or MySQL would go on showing what there was before the wait
+            $category = $this->category_id;
+            $ids = collect([...$events, $this->category?->tournament_id])->filter()->unique()->sort();
 
-        return DB::transaction(function () use ($change, $event) {
-            if ($event) {
-                Tournament::lock($event);
+            [$done, $result] = DB::transaction(function () use ($change, $category, $ids) {
+                $ids->each(fn ($id) => Tournament::lock($id));
+                $game = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+                return $game->category_id === $category ? [true, $change($game)] : [false, null];
+            });
+            if ($done) {
+                return $result;
             }
-
-            return $change(self::whereKey($this->id)->lockForUpdate()->firstOrFail());
-        });
+            // Somebody has just moved it, perhaps to another event: that is the one to lock
+            $this->refresh();
+        }
     }
 
     /**
