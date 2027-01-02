@@ -200,8 +200,7 @@ class Game extends Model
     /** Returns whether the clock could do it. Suspending the match needs a reason */
     public function moveClock(string $action, ?string $reason = null): bool
     {
-        return DB::transaction(function () use ($action, $reason) {
-            $game = self::whereKey($this->id)->lockForUpdate()->first();
+        return $this->locked(function (Game $game) use ($action, $reason) {
             $breaks = $game->breaks ?? [];
             $now = now()->startOfSecond();
 
@@ -264,8 +263,7 @@ class Game extends Model
     /** This team loses, whatever the result was. Returns false if the match was already awarded */
     public function forfeit(int $teamId, string $reason): bool
     {
-        return DB::transaction(function () use ($teamId, $reason) {
-            $game = self::whereKey($this->id)->lockForUpdate()->first();
+        return $this->locked(function (Game $game) use ($teamId, $reason) {
             if ($game->forfeit_team_id) {
                 return false;
             }
@@ -351,9 +349,7 @@ class Game extends Model
     /** Returns false if the match doesn't need them (any more) */
     public function savePenalties(int $one, int $other): bool
     {
-        return DB::transaction(function () use ($one, $other) {
-            $game = self::whereKey($this->id)->lockForUpdate()->first();
-
+        return $this->locked(function (Game $game) use ($one, $other) {
             return $game->needsPenalties() && $game->forceFill(['penalties1' => $one, 'penalties2' => $other])->save();
         });
     }
@@ -415,11 +411,28 @@ class Game extends Model
     /** Nobody else can change the match meanwhile, and it's as they left it */
     public function whileLocked(callable $change): mixed
     {
-        return DB::transaction(function () use ($change) {
-            self::whereKey($this->id)->lockForUpdate()->first();
+        return $this->locked(function () use ($change) {
             $this->refresh();
 
             return $change();
+        });
+    }
+
+    /**
+     * Gives the match as it is now, with nobody else changing it. The event goes first, as in whatever changes
+     * its matches or its titles in bulk: so they wait for each other. If the match has been deleted, it isn't found.
+     */
+    private function locked(callable $change): mixed
+    {
+        // Read before the transaction, or MySQL would go on showing what there was before the wait
+        $event = $this->category?->tournament_id;
+
+        return DB::transaction(function () use ($change, $event) {
+            if ($event) {
+                Tournament::lock($event);
+            }
+
+            return $change(self::whereKey($this->id)->lockForUpdate()->firstOrFail());
         });
     }
 
@@ -477,9 +490,7 @@ class Game extends Model
      */
     public function recordResult(array $home, array $away, array $players = []): void
     {
-        DB::transaction(function () use ($home, $away, $players) {
-            self::whereKey($this->id)->lockForUpdate()->first();
-
+        $this->locked(function () use ($home, $away, $players) {
             // In a match that was awarded the goals are at least these. The rest stays as it was
             if ($this->forfeit_team_id) {
                 $won = $this->forfeit_team_id === $this->team1_id ? $away['goals'] - $home['goals'] : $home['goals'] - $away['goals'];

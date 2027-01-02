@@ -7,9 +7,13 @@ use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Player;
 use App\Models\Team;
+use App\Models\Tournament;
 use App\Models\User;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -316,6 +320,61 @@ class MatchIncidentsTest extends TestCase
         $this->meanwhile(fn (Game $game) => $game->forfeit($this->away->id, 'ineligible'));
         $this->put(route('games.result.update', $this->game), ['players' => [$this->ana->id => ['played' => 1]]])->assertSessionHasNoErrors();
         $this->assertSame([3, 0], $this->goals());
+    }
+
+    public function test_the_players_must_belong_to_the_teams_as_they_are_now(): void
+    {
+        $this->clock('start');
+        $this->clock('finish');
+        $other = Team::createFor($this->user, ['name' => 'Otros', 'category_id' => $this->game->category_id]);
+        $this->meanwhile(function (Game $game) use ($other) {
+            $game->clearResult();
+            $game->forceFill(['team2_id' => $other->id])->save();
+            $game->recordResult(['goals' => 1], ['goals' => 0]);
+        });
+        $this->put(route('games.result.update', $this->game), ['players' => [$this->eva->id => ['played' => 1]]])->assertSessionHasErrors('players');
+        $this->assertDatabaseCount('player_stats', 0);
+    }
+
+    public function test_a_match_deleted_meanwhile_is_not_found(): void
+    {
+        $this->meanwhile(fn (Game $game) => $game->delete());
+        $this->clock('start')->assertNotFound();
+    }
+
+    /** Resetting the event, its tiebreaks and its lots lock the event first, so they wait for this and this for them */
+    public function test_whatever_changes_a_match_locks_its_event_first(): void
+    {
+        $event = Tournament::createFor($this->user, ['name' => 'Copa']);
+        $this->game->category->forceFill(['tournament_id' => $event->id])->save();
+        $league = Category::createFor($this->user, ['name' => 'Liga']);
+        $entrant = Team::createFor($this->user, ['name' => 'Otros', 'category_id' => $this->game->category_id]);
+        $changes = [
+            'entry' => fn () => $this->post(route('championships.teams.store', $this->game->category_id), ['team_ids' => [$entrant->id]])->assertSessionHas('success'),
+            'new team' => fn () => $this->post(route('teams.store'), ['name' => 'Nuevos', 'description' => 'Un equipo de prueba', 'category_id' => $league->id, 'championship_id' => $this->game->category_id])->assertSessionHasNoErrors(),
+            'clock' => fn () => $this->clock('start'),
+            'event' => fn () => $this->log('goal', $this->ana),
+            'finish' => fn () => $this->clock('finish'),
+            'players' => fn () => $this->put(route('games.result.update', $this->game), ['players' => []]),
+            'award' => fn () => $this->forfeit($this->away),
+            'delete' => fn () => $this->delete(route('games.result.destroy', $this->game)),
+            'result' => fn () => Game::find($this->game->id)->recordResult(['goals' => 1], ['goals' => 0]),
+            'penalties' => fn () => Game::find($this->game->id)->savePenalties(3, 2),
+        ];
+        $first = $waiting = null;
+        Event::listen(TransactionBeginning::class, function () use (&$waiting) {
+            $waiting = true;
+        });
+        DB::listen(function ($query) use (&$first, &$waiting) {
+            if ($waiting) {
+                $first ??= $query->sql;
+            }
+        });
+        foreach ($changes as $name => $change) {
+            $first = $waiting = null;
+            $change();
+            $this->assertMatchesRegularExpression('/from [`"]tournaments[`"]/', (string) $first, $name);
+        }
     }
 
     public function test_the_minute_follows_a_clock_moved_meanwhile(): void

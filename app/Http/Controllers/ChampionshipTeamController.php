@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Team;
+use App\Models\Tournament;
 use App\Support\TournamentBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class ChampionshipTeamController extends Controller
         abort_unless($request->user()->can('manage', $category) || $request->user()->can('manage', $team), 403);
 
         $error = DB::transaction(function () use ($category, $team, $builder) {
+            Tournament::lock($category->tournament_id);
             Category::whereKey($category->id)->lockForUpdate()->first();
             $started = $team->games()->where('category_id', $category->id)
                 ->where(fn ($query) => $query->whereNotNull('played_at')->orWhereNotNull('started_at')->orWhereHas('events'))->exists();
@@ -67,6 +69,8 @@ class ChampionshipTeamController extends Controller
     private function enter(Category $category, array $ids, TournamentBuilder $builder, RedirectResponse $back): RedirectResponse
     {
         $result = DB::transaction(function () use ($category, $ids, $builder) {
+            // The same order as for a tiebreak, so that neither waits for the other for ever
+            Tournament::lock($category->tournament_id);
             Category::whereKey($category->id)->lockForUpdate()->first();
             $teams = Team::whereKey($ids)->whereDoesntHave('championships', fn ($query) => $query->whereKey($category->id))->get();
             if ($teams->isEmpty()) {
@@ -78,7 +82,7 @@ class ChampionshipTeamController extends Controller
             $builder->addTeams($category, $teams);
 
             return ['success', __(':teams added to :championship. The calendar has their matches.', ['teams' => $teams->pluck('name')->join(', ', ' ' . __('and') . ' '), 'championship' => $category->name])];
-        });
+        }, 3);
 
         return $back->with(...$result);
     }

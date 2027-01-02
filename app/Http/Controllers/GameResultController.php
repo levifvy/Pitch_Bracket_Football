@@ -27,11 +27,6 @@ class GameResultController extends Controller
         ], [], ['players.*.rating' => __('player\'s rating')]);
         $marked = collect($data['players'] ?? [])->filter(fn ($row) => array_filter($row));
 
-        $teams = $game->teamsOfPlayers($marked->keys()->all());
-        if ($marked->keys()->contains(fn ($id) => ! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true))) {
-            throw ValidationException::withMessages(['players' => __('One of the players doesn\'t belong to these teams.')]);
-        }
-
         return $game->whileLocked(fn () => $this->save($game, $marked));
     }
 
@@ -40,6 +35,11 @@ class GameResultController extends Controller
         // Somebody else may have just deleted it
         if (! $game->isPlayed()) {
             return redirect()->route('games.show', $game)->with('error', __('Finish the match before saying who played.'));
+        }
+
+        $teams = $game->teamsOfPlayers($marked->keys()->all());
+        if ($marked->keys()->contains(fn ($id) => ! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true))) {
+            throw ValidationException::withMessages(['players' => __('One of the players doesn\'t belong to these teams.')]);
         }
 
         // Whoever did something in the match took part, even if nobody marks them
