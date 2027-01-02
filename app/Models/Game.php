@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class Game extends Model
 {
@@ -440,8 +441,10 @@ class Game extends Model
             if ($done) {
                 return $result;
             }
-            // Somebody has just moved it, perhaps to another event: that is the one to lock
+            // Somebody has just moved it, perhaps to another event: that is the one to lock. And whoever
+            // could change it before may not be able to any more
             $this->refresh();
+            Gate::authorize('manage', $this);
         }
     }
 

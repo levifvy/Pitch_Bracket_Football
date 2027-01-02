@@ -55,7 +55,7 @@ class GameController extends Controller
             }
             $this->lockTeams($request);
 
-            return Game::create($this->validated($request));
+            return Game::create($this->withoutClash($this->validated($request)));
         });
 
         return redirect()->route('games.show', $game)->with('success', __('Game created successfully.'));
@@ -88,7 +88,7 @@ class GameController extends Controller
     public function update(Request $request, Game $game)
     {
         Gate::authorize('manage', $game);
-        $event = $this->eventOf($this->validated($request, $game));
+        $event = $this->eventOf($this->validated($request));
         $game->locked(function () use ($request, $game) {
             $this->lockTeams($request);
             // Somebody may have just started it or saved its result
@@ -100,7 +100,7 @@ class GameController extends Controller
 
     private function change(Request $request, Game $game): void
     {
-        $game->fill($this->validated($request, $game));
+        $game->fill($this->withoutClash($this->validated($request), $game));
 
         if ($game->is_tiebreak && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
             throw ValidationException::withMessages(['category_id' => __('The category and the teams of a tiebreak can\'t change.')]);
@@ -154,10 +154,11 @@ class GameController extends Controller
         return compact('categories', 'teams');
     }
 
-    private function validated(Request $request, ?Game $game = null): array
+    private function validated(Request $request): array
     {
         $team = Rule::in(Team::inCategories([$request->integer('category_id')])->pluck('id'));
-        $data = $request->validate([
+
+        return $request->validate([
             'category_id' => ['required', Rule::in(Category::openTo($request->user())->pluck('id'))],
             'team1_id' => ['required', 'integer', $team],
             'team2_id' => ['required', 'integer', 'different:team1_id', $team],
@@ -169,7 +170,11 @@ class GameController extends Controller
             'team2_id.in' => __('The visiting team must belong to the category.'),
             'team2_id.different' => __('A team can\'t play against itself.'),
         ]);
+    }
 
+    /** Only once its teams are locked: until then their other matches may change */
+    private function withoutClash(array $data, ?Game $game = null): array
+    {
         $date = Carbon::parse($data['game_date']);
         $teams = [$data['team1_id'], $data['team2_id']];
         if (Game::whereKeyNot($game?->id)->clashing($date, $teams)->exists()) {
