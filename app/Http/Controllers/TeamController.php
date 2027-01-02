@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Team;
+use App\Models\Tournament;
 use App\Support\TournamentBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,12 @@ class TeamController extends Controller
             ['championship_id.in' => __('Choose a championship that you organise and that has room for another team.')],
         )['championship_id'] ?? null;
 
-        $team = DB::transaction(function () use ($request, $data, $championship, $builder) {
+        $event = $championship ? Category::whereKey($championship)->value('tournament_id') : null;
+
+        $team = DB::transaction(function () use ($request, $data, $championship, $event, $builder) {
+            if ($event) {
+                Tournament::lock($event);
+            }
             $team = Team::createFor($request->user(), $data);
             if ($championship) {
                 $builder->addTeams(Category::whereKey($championship)->lockForUpdate()->first(), collect([$team]));
