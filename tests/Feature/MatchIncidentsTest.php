@@ -336,6 +336,13 @@ class MatchIncidentsTest extends TestCase
         $this->assertDatabaseCount('player_stats', 0);
     }
 
+    public function test_a_match_started_meanwhile_keeps_its_date(): void
+    {
+        $this->meanwhile(fn (Game $game) => $game->moveClock('start'));
+        $this->put(route('games.update', $this->game), [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2027-01-05T18:00'])->assertSessionHasErrors('game_date');
+        $this->assertTrue($this->game->fresh()->isLive());
+    }
+
     public function test_a_match_deleted_meanwhile_is_not_found(): void
     {
         $this->meanwhile(fn (Game $game) => $game->delete());
@@ -349,7 +356,10 @@ class MatchIncidentsTest extends TestCase
         $this->game->category->forceFill(['tournament_id' => $event->id])->save();
         $league = Category::createFor($this->user, ['name' => 'Liga']);
         $entrant = Team::createFor($this->user, ['name' => 'Otros', 'category_id' => $this->game->category_id]);
+        $match = [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2026-12-30T18:00'];
         $changes = [
+            'edit' => fn () => $this->put(route('games.update', $this->game), [...$match, 'venue' => 'Campo 2'])->assertSessionHasNoErrors(),
+            'new match' => fn () => $this->post(route('games.store'), [...$match, 'game_date' => '2027-01-02T18:00'])->assertSessionHasNoErrors(),
             'entry' => fn () => $this->post(route('championships.teams.store', $this->game->category_id), ['team_ids' => [$entrant->id]])->assertSessionHas('success'),
             'new team' => fn () => $this->post(route('teams.store'), ['name' => 'Nuevos', 'description' => 'Un equipo de prueba', 'category_id' => $league->id, 'championship_id' => $this->game->category_id])->assertSessionHasNoErrors(),
             'clock' => fn () => $this->clock('start'),
@@ -360,6 +370,7 @@ class MatchIncidentsTest extends TestCase
             'delete' => fn () => $this->delete(route('games.result.destroy', $this->game)),
             'result' => fn () => Game::find($this->game->id)->recordResult(['goals' => 1], ['goals' => 0]),
             'penalties' => fn () => Game::find($this->game->id)->savePenalties(3, 2),
+            'delete match' => fn () => $this->delete(route('games.destroy', $this->game))->assertSessionHas('success'),
         ];
         $first = $waiting = null;
         Event::listen(TransactionBeginning::class, function () use (&$waiting) {
@@ -373,7 +384,9 @@ class MatchIncidentsTest extends TestCase
         foreach ($changes as $name => $change) {
             $first = $waiting = null;
             $change();
-            $this->assertMatchesRegularExpression('/from [`"]tournaments[`"]/', (string) $first, $name);
+            // SQLite has no row locks, so its queries don't show them
+            $lock = DB::getDriverName() === 'sqlite' ? '' : '.* for update$';
+            $this->assertMatchesRegularExpression("/from [`\"]tournaments[`\"]$lock/", (string) $first, $name);
         }
     }
 
