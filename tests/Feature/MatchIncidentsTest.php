@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -388,6 +389,60 @@ class MatchIncidentsTest extends TestCase
             $lock = DB::getDriverName() === 'sqlite' ? '' : '.* for update$';
             $this->assertMatchesRegularExpression("/from [`\"]tournaments[`\"]$lock/", (string) $first, $name);
         }
+    }
+
+    #[DataProvider('changes')]
+    public function test_a_match_moved_meanwhile_locks_the_event_it_is_in_now(string $change): void
+    {
+        [$old, $new] = array_map(function ($name) {
+            $event = Tournament::createFor($this->user, ['name' => $name]);
+            $category = (new Category(['name' => "$name: Liga"]))->forceFill(['tournament_id' => $event->id, 'user_id' => $this->user->id]);
+            $category->save();
+            $category->entrants()->attach([$this->home->id, $this->away->id]);
+
+            return $category;
+        }, ['Copa', 'Otra']);
+        $this->game->forceFill(['category_id' => $old->id])->save();
+        $this->meanwhile(fn (Game $game) => $game->forceFill(['category_id' => $new->id])->save());
+
+        $locked = [];
+        Event::listen(TransactionBeginning::class, function () use (&$locked) {
+            $locked[] = [];
+        });
+        DB::listen(function ($query) use (&$locked) {
+            if ($locked && preg_match('/^select \* from [`"]tournaments[`"] where [`"]tournaments[`"]\.[`"]id[`"] = \?/', $query->sql)) {
+                $locked[array_key_last($locked)][] = $query->bindings[0];
+            }
+        });
+        match ($change) {
+            'edit' => $this->put(route('games.update', $this->game), ['category_id' => $old->id, 'team1_id' => $this->home->id, 'team2_id' => $this->away->id, 'game_date' => '2026-12-30T18:00'])->assertSessionHasNoErrors(),
+            'delete' => $this->delete(route('games.destroy', $this->game))->assertSessionHas('success'),
+            'clock' => $this->clock('start')->assertSessionHas('success'),
+        };
+        $this->assertContains($new->tournament_id, array_merge(...$locked));
+    }
+
+    public static function changes(): array
+    {
+        return [['edit'], ['delete'], ['clock']];
+    }
+
+    public function test_nobody_locks_an_event_that_is_not_theirs(): void
+    {
+        $event = Tournament::createFor($this->user, ['name' => 'Copa']);
+        $this->game->category->forceFill(['tournament_id' => $event->id])->save();
+        $match = [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2027-01-02T18:00'];
+        $stranger = User::factory()->create();
+        $own = Game::create([...$match, 'category_id' => Category::createFor($stranger, ['name' => 'Suya'])->id, 'game_date' => '2027-01-09 18:00']);
+        $this->actingAs($stranger);
+
+        $transactions = 0;
+        Event::listen(TransactionBeginning::class, function () use (&$transactions) {
+            $transactions++;
+        });
+        $this->post(route('games.store'), $match)->assertSessionHasErrors('category_id');
+        $this->put(route('games.update', $own), $match)->assertSessionHasErrors('category_id');
+        $this->assertSame(0, $transactions);
     }
 
     public function test_the_minute_follows_a_clock_moved_meanwhile(): void

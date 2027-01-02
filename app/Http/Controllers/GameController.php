@@ -9,7 +9,6 @@ use App\Models\Team;
 use App\Models\Tournament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -48,9 +47,12 @@ class GameController extends Controller
 
     public function store(Request $request)
     {
-        $events = $this->events($request);
-        $game = DB::transaction(function () use ($request, $events) {
-            $events->each(fn ($id) => Tournament::lock($id));
+        // Nobody locks what isn't theirs. It's checked again afterwards, because it may have changed
+        $event = $this->eventOf($this->validated($request));
+        $game = DB::transaction(function () use ($request, $event) {
+            if ($event) {
+                Tournament::lock($event);
+            }
             $this->lockTeams($request);
 
             return Game::create($this->validated($request));
@@ -86,14 +88,12 @@ class GameController extends Controller
     public function update(Request $request, Game $game)
     {
         Gate::authorize('manage', $game);
-        $events = $this->events($request, $game);
-        DB::transaction(function () use ($request, $game, $events) {
-            $events->each(fn ($id) => Tournament::lock($id));
-            Game::whereKey($game->id)->lockForUpdate()->firstOrFail();
+        $event = $this->eventOf($this->validated($request, $game));
+        $game->locked(function () use ($request, $game) {
             $this->lockTeams($request);
             // Somebody may have just started it or saved its result
             $this->change($request, $game->refresh());
-        });
+        }, array_filter([$event]));
 
         return redirect()->route('games.show', $game)->with('success', __('Game updated successfully.'));
     }
@@ -134,14 +134,10 @@ class GameController extends Controller
         return redirect()->route('games.index')->with('success', __('Game deleted successfully.'));
     }
 
-    /**
-     * The event that the match belongs to and the one that it goes to, if any. They are locked before anything
-     * else, as in whatever changes their matches in bulk, and always in the same order.
-     */
-    private function events(Request $request, ?Game $game = null): Collection
+    /** The one that the match goes to, if any. It's locked before anything else, as in whatever changes its matches in bulk */
+    private function eventOf(array $data): ?int
     {
-        return Category::whereKey(array_filter([$request->integer('category_id'), $game?->category_id]))
-            ->whereNotNull('tournament_id')->pluck('tournament_id')->unique()->sort()->values();
+        return Category::whereKey($data['category_id'])->value('tournament_id');
     }
 
     /** Two requests can't give the same team matches that are too close: the second one waits and sees the first */
