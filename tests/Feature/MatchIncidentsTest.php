@@ -427,6 +427,36 @@ class MatchIncidentsTest extends TestCase
         return [['edit'], ['delete'], ['clock']];
     }
 
+    #[DataProvider('changes')]
+    public function test_a_match_given_to_somebody_else_meanwhile_is_not_changed(string $change): void
+    {
+        $theirs = Category::createFor(User::factory()->create(), ['name' => 'Suya']);
+        $this->meanwhile(fn (Game $game) => $game->forceFill(['category_id' => $theirs->id])->save());
+        $response = match ($change) {
+            'edit' => $this->put(route('games.update', $this->game), [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2026-12-30T18:00', 'venue' => 'Campo 2']),
+            'delete' => $this->delete(route('games.destroy', $this->game)),
+            'clock' => $this->clock('start'),
+        };
+        $response->assertForbidden();
+        $game = $this->game->fresh();
+        $this->assertSame([$theirs->id, null, null], [$game->category_id, $game->venue, $game->started_at]);
+    }
+
+    public function test_a_clash_that_is_over_by_the_time_it_is_checked_does_not_count(): void
+    {
+        $over = false;
+        Event::listen(TransactionBeginning::class, function () use (&$over) {
+            if (! $over) {
+                $over = true;
+                Game::whereKey($this->game->id)->update(['game_date' => '2027-02-01 18:00']);
+            }
+        });
+        $match = [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2026-12-30T18:30'];
+        $this->post(route('games.store'), $match)->assertSessionHasNoErrors();
+        $this->post(route('games.store'), $match)->assertSessionHasErrors('game_date');
+        $this->assertDatabaseCount('games', 2);
+    }
+
     public function test_nobody_locks_an_event_that_is_not_theirs(): void
     {
         $event = Tournament::createFor($this->user, ['name' => 'Copa']);
@@ -440,9 +470,15 @@ class MatchIncidentsTest extends TestCase
         Event::listen(TransactionBeginning::class, function () use (&$transactions) {
             $transactions++;
         });
+        $events = [];
+        DB::listen(function ($query) use (&$events) {
+            if (preg_match('/^select .* from [`"]tournaments[`"]/', $query->sql)) {
+                $events[] = $query->sql;
+            }
+        });
         $this->post(route('games.store'), $match)->assertSessionHasErrors('category_id');
         $this->put(route('games.update', $own), $match)->assertSessionHasErrors('category_id');
-        $this->assertSame(0, $transactions);
+        $this->assertSame([0, []], [$transactions, $events]);
     }
 
     public function test_the_minute_follows_a_clock_moved_meanwhile(): void
