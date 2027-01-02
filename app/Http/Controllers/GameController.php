@@ -46,7 +46,11 @@ class GameController extends Controller
 
     public function store(Request $request)
     {
-        $game = Game::create($this->validated($request));
+        $game = DB::transaction(function () use ($request) {
+            $this->lockTeams($request);
+
+            return Game::create($this->validated($request));
+        });
 
         return redirect()->route('games.show', $game)->with('success', __('Game created successfully.'));
     }
@@ -78,6 +82,16 @@ class GameController extends Controller
     public function update(Request $request, Game $game)
     {
         Gate::authorize('manage', $game);
+        DB::transaction(function () use ($request, $game) {
+            $this->lockTeams($request);
+            $this->change($request, $game);
+        });
+
+        return redirect()->route('games.show', $game)->with('success', __('Game updated successfully.'));
+    }
+
+    private function change(Request $request, Game $game): void
+    {
         $game->fill($this->validated($request, $game));
 
         if ($game->is_tiebreak && $game->isDirty(['category_id', 'team1_id', 'team2_id'])) {
@@ -94,7 +108,7 @@ class GameController extends Controller
         }
         // Without a clock, the minute of each event is counted from this date
         $events = $game->events()->pluck('happened_at');
-        if ($events->isNotEmpty() && ($game->game_date->gt($events->first()) || $game->game_date->copy()->addHours(Game::MAX_HOURS)->lt($events->last()))) {
+        if ($game->isDirty('game_date') && $events->isNotEmpty() && ($game->game_date->gt($events->first()) || $game->game_date->copy()->addHours(Game::MAX_HOURS)->lt($events->last()))) {
             throw ValidationException::withMessages(['game_date' => __('The events in the match log must happen within the :hours hours after the kick-off.', ['hours' => Game::MAX_HOURS])]);
         }
         if ($game->isPlayed() && ! $game->hasStarted()) {
@@ -102,8 +116,6 @@ class GameController extends Controller
         }
 
         $game->save();
-
-        return redirect()->route('games.show', $game)->with('success', __('Game updated successfully.'));
     }
 
     public function destroy(Game $game)
@@ -112,6 +124,12 @@ class GameController extends Controller
         DB::transaction(fn () => $game->delete());
 
         return redirect()->route('games.index')->with('success', __('Game deleted successfully.'));
+    }
+
+    /** Two requests can't give the same team matches that are too close: the second one waits and sees the first */
+    private function lockTeams(Request $request): void
+    {
+        Team::whereKey([$request->integer('team1_id'), $request->integer('team2_id')])->orderBy('id')->lockForUpdate()->get('id');
     }
 
     private function options(Request $request): array

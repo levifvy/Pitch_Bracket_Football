@@ -62,10 +62,22 @@ class Tournament extends Model
                 ->whereColumn('categories.tournament_id', 'tournaments.id')->selectRaw('COUNT(DISTINCT category_team.team_id)'), 'teams_count');
     }
 
+    /**
+     * Whatever changes its matches or its titles in bulk waits for its turn. Call it in a transaction,
+     * before reading anything else. Its teams are locked too if matches will be scheduled.
+     */
+    public static function lock(int $id, bool $teams = false): void
+    {
+        self::whereKey($id)->lockForUpdate()->first();
+        if ($teams) {
+            Team::whereHas('championships', fn ($query) => $query->where('tournament_id', $id))->orderBy('id')->lockForUpdate()->get('id');
+        }
+    }
+
     /** The first team of each championship, once it has started */
     public function leaders(): Collection
     {
-        return $this->standings()->unique('category_id')->filter(fn ($team) => $team->played > 0)->sortBy('category_id')->values();
+        return new Collection($this->titles()->map(fn ($title) => $title->table->first())->filter(fn ($team) => $team?->played > 0)->sortBy('category_id')->values());
     }
 
     /** @return BaseCollection<int, Title> The table and the winner of each championship, by its id */
@@ -76,10 +88,27 @@ class Tournament extends Model
 
     /**
      * Teams with their record, points and goal difference, ordered as in a football table. Those that
-     * play several of its championships appear once for each.
+     * play several of its championships appear once for each. Championships may have more or fewer
+     * matches, so between them what counts is the average.
      */
     public function standings(?BaseCollection $titles = null): Collection
     {
-        return new Collection(($titles ?? $this->titles())->flatMap->table->sort(Title::compare(...))->values());
+        $sorted = [];
+        $tables = ($titles ?? $this->titles())->map->table;
+        $record = fn ($team) => [$team->average, $team->difference, $team->goals];
+        $teams = $tables->flatten(1)->sort(fn ($a, $b) => [...$record($b), $a->red_cards, $a->yellow_cards, $a->name]
+            <=> [...$record($a), $b->red_cards, $b->yellow_cards, $b->name])->values();
+
+        // The matches between level teams and their tiebreaks say nothing about other championships. So
+        // those of the same one share out the places they have got, in the order of their own table
+        foreach ($teams->keys()->groupBy(fn ($i) => json_encode([$teams[$i]->category_id, ...$record($teams[$i])])) as $places) {
+            $level = $tables[$teams[$places[0]]->category_id]->filter(fn ($team) => $record($team) === $record($teams[$places[0]]))->values();
+            foreach ($places as $n => $place) {
+                $sorted[$place] = $level[$n];
+            }
+        }
+        ksort($sorted);
+
+        return new Collection($sorted);
     }
 }

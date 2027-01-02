@@ -27,7 +27,7 @@ class ResultController extends Controller
     public function categories(Request $request)
     {
         ['event' => $event, 'category' => $category, 'categories' => $categories] = $scope = $this->scope($request);
-        $standings = $event?->standings()->groupBy('category_id');
+        $standings = $event?->titles()->map->table;
         $tables = ($category ? $categories->whereIn('id', [$category->id]) : $categories)
             ->each(fn ($category) => $category->setRelation('teams', $standings ? $standings->get($category->id, collect()) : $category->table()))
             ->filter(fn ($category) => $category->teams->isNotEmpty());

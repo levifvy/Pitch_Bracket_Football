@@ -266,6 +266,74 @@ class MatchIncidentsTest extends TestCase
         $this->assertSame('played', $this->game->status());
     }
 
+    /** What somebody else does once the next request has read the match, but before it changes it */
+    private function meanwhile(callable $change): void
+    {
+        $done = false;
+        Game::retrieved(function () use (&$done, $change) {
+            if (! $done) {
+                $done = true;
+                $change(Game::find($this->game->id));
+            }
+        });
+    }
+
+    public function test_the_reason_must_suit_what_is_annulled(): void
+    {
+        $this->clock('start');
+        $this->log('foul', $this->ana);
+        $this->annul(GameEvent::sole(), 'offside')->assertSessionHasErrorsIn('event', 'reason');
+        $this->annul(GameEvent::sole(), 'referee')->assertSessionHasNoErrors();
+    }
+
+    public function test_the_red_card_of_two_yellow_ones_does_not_come_back_alone(): void
+    {
+        $this->clock('start');
+        $this->log('yellow_card', $this->ana);
+        $this->log('yellow_card', $this->ana);
+        $this->annul($this->game->events()->first());
+        $red = GameEvent::firstWhere('type', 'red_card');
+        $this->restore($red)->assertSessionHasErrorsIn('event', 'type');
+        $this->assertTrue($red->fresh()->isAnnulled());
+    }
+
+    public function test_a_match_that_went_on_another_day_can_be_edited(): void
+    {
+        $this->clock('start');
+        $this->clock('suspend', ['reason' => 'weather']);
+        $this->travel(3)->days();
+        $this->clock('resume');
+        $this->log('goal', $this->ana);
+        $this->put(route('games.update', $this->game), [...$this->game->only('category_id', 'team1_id', 'team2_id'), 'game_date' => '2026-12-30T18:00', 'venue' => 'Campo 2'])->assertSessionHasNoErrors();
+        $this->assertSame('Campo 2', $this->game->fresh()->venue);
+    }
+
+    public function test_saving_the_players_respects_an_award_made_meanwhile(): void
+    {
+        $this->clock('start');
+        $this->log('goal', $this->eva);
+        $this->clock('finish');
+        $this->meanwhile(fn (Game $game) => $game->forfeit($this->away->id, 'ineligible'));
+        $this->put(route('games.result.update', $this->game), ['players' => [$this->ana->id => ['played' => 1]]])->assertSessionHasNoErrors();
+        $this->assertSame([3, 0], $this->goals());
+    }
+
+    public function test_the_minute_follows_a_clock_moved_meanwhile(): void
+    {
+        $this->clock('start');
+        $this->travel(10)->minutes();
+        $this->clock('pause');
+        $this->travel(20)->minutes();
+        $this->clock('resume');
+        $this->travel(10)->minutes();
+        // The request still believes that the match was never stopped
+        $breaks = $this->game->fresh()->breaks;
+        Game::whereKey($this->game->id)->update(['breaks' => null]);
+        $this->meanwhile(fn (Game $game) => $game->forceFill(['breaks' => $breaks])->save());
+        $this->log('foul', $this->ana, ['past_minute' => 15])->assertSessionHasNoErrors();
+        $this->assertSame(15, $this->game->fresh()->minuteOf(GameEvent::sole()));
+    }
+
     public function test_only_whoever_saves_the_result_handles_incidents(): void
     {
         $this->clock('start');

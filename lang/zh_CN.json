@@ -701,5 +701,6 @@
     "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "若无法进行比赛，由组织者抽签，所有人都能看到抽签时间。",
     "Public screen": "观众大屏",
     "Full screen": "全屏",
-    "No connection. Trying again…": "连接已断开，正在重试…"
+    "No connection. Trying again…": "连接已断开，正在重试…",
+    "This red card came from two yellow ones. Make the yellow card count again instead.": "这张红牌由两张黄牌产生。请改为恢复黄牌。"
 }

@@ -701,5 +701,6 @@
     "If it can't be played, the organiser draws lots, and everybody can see when it was done.": "경기를 치를 수 없으면 주최자가 추첨하며, 추첨 시각은 모두가 볼 수 있습니다.",
     "Public screen": "관중용 화면",
     "Full screen": "전체 화면",
-    "No connection. Trying again…": "연결이 끊겼습니다. 다시 시도하는 중…"
+    "No connection. Trying again…": "연결이 끊겼습니다. 다시 시도하는 중…",
+    "This red card came from two yellow ones. Make the yellow card count again instead.": "이 레드카드는 옐로카드 두 장으로 받은 것입니다. 대신 옐로카드를 다시 집계하세요."
 }

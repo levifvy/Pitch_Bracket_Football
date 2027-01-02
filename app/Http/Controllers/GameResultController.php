@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\PlayerStat;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +30,16 @@ class GameResultController extends Controller
         $teams = $game->teamsOfPlayers($marked->keys()->all());
         if ($marked->keys()->contains(fn ($id) => ! in_array($teams[$id] ?? null, [$game->team1_id, $game->team2_id], true))) {
             throw ValidationException::withMessages(['players' => __('One of the players doesn\'t belong to these teams.')]);
+        }
+
+        return $game->whileLocked(fn () => $this->save($game, $marked));
+    }
+
+    private function save(Game $game, Collection $marked)
+    {
+        // Somebody else may have just deleted it
+        if (! $game->isPlayed()) {
+            return redirect()->route('games.show', $game)->with('error', __('Finish the match before saying who played.'));
         }
 
         // Whoever did something in the match took part, even if nobody marks them

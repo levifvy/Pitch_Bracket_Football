@@ -37,11 +37,12 @@ class GameEventController extends Controller
             'type' => $data['type'],
             'team_id' => $teamId,
             'player_id' => $playerId ?: null,
-            'happened_at' => $minute ? $this->time($game, $minute, $data['type']) : now()->startOfSecond(),
         ]);
 
         $red = null;
         $game->changeEvents(function () use ($game, $event, $minute, &$red) {
+            // Somebody may have just moved the clock
+            $event->happened_at = $minute ? $this->time($game, $minute, $event->type) : now()->startOfSecond();
             $this->check($this->whoProblem($game, $event) ?? $this->minuteProblem($game, $minute) ?? $this->problem($game, $event));
             $game->events()->save($event);
             $red = $this->sendOff($game, $event);
@@ -56,7 +57,7 @@ class GameEventController extends Controller
         Gate::authorize('save-result', $game);
         $data = $request->validateWithBag('event', [
             'annulled' => 'required|boolean',
-            'reason' => ['exclude_unless:annulled,1', 'required', Rule::in(array_keys(GameEvent::ANNULMENTS))],
+            'reason' => ['exclude_unless:annulled,1', 'required', Rule::in(array_keys($event->annulments()))],
         ], ['reason.*' => __('Choose the reason.')]);
         $annul = (bool) $data['annulled'];
 
@@ -71,7 +72,7 @@ class GameEventController extends Controller
                 $event->annul($data['reason']);
                 $this->redWithoutYellows($game, $event)?->annul($data['reason']);
             } else {
-                $this->check($this->problem($game, $event));
+                $this->check($this->yellowsProblem($game, $event) ?? $this->problem($game, $event));
                 $event->restore();
                 $red = $this->sendOff($game, $event);
             }
@@ -171,6 +172,14 @@ class GameEventController extends Controller
         }
 
         return ! $event->player_id && Player::where('team_id', $event->team_id)->exists() ? ['who' => __('Choose the player who did it.')] : null;
+    }
+
+    /** A red card that came from two yellow ones can't count without them */
+    private function yellowsProblem(Game $game, GameEvent $event): ?array
+    {
+        return $event->second_yellow && $game->events()->counted()->where(['player_id' => $event->player_id, 'type' => 'yellow_card'])->count() < 2
+            ? ['type' => __('This red card came from two yellow ones. Make the yellow card count again instead.')]
+            : null;
     }
 
     /** While the clock is stopped, real time goes on but the minutes don't */
